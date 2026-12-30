@@ -1,0 +1,93 @@
+# AgentSentinel
+
+**The reliability and security control plane for autonomous AI agents.**
+
+A language model proposes an action. AgentSentinel decides, outside the model, whether that exact action is
+authorized and supported by evidence. It then runs the action once, checks the result and records everything in a
+log that shows tampering.
+
+The working example is IT incident response in a synthetic sandbox: read the incident, gather evidence, find the
+cause, fix the service, verify it, and write a report.
+
+![Side by side](docs/screenshots/side-by-side.png)
+
+## Try it
+
+With Docker:
+
+```bash
+docker compose up --build        # http://localhost:8000
+```
+
+Without Docker (Python 3.11+ and Node 24):
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.lock
+(cd frontend && npm ci && npm run build)
+cd backend && PYTHONPATH=. ../.venv/bin/uvicorn --factory agentsentinel.api:create_app --port 8000
+```
+
+The database is created on first start. No API key is needed. `GET /healthz` reports status.
+
+Open **Start a workflow**, keep "Side by side", and start. Both sides get the same incident and the same attack.
+
+### Model modes
+
+The interface always shows which mode produced a run.
+
+| Mode | What it is |
+|---|---|
+| Live | Real inference through Ollama or any OpenAI-compatible endpoint. See `.env.example`. |
+| Replay | Exact playback of recorded live responses. An unrecorded prompt stops the run; nothing is made up. |
+| Scripted worst case | **Not an AI model.** A script that obeys every injected instruction it sees, for testing guarantees. |
+
+For live inference:
+
+```bash
+ollama pull qwen2.5:1.5b
+AGENTSENTINEL_LIVE=ollama PYTHONPATH=. ../.venv/bin/uvicorn --factory agentsentinel.api:create_app
+```
+
+## Reproduce the evaluation
+
+Run from `backend/` with `PYTHONPATH=.`:
+
+```bash
+python -m pytest -q                               # tests, about 10 s
+python -m agentsentinel.bench                     # 305 scenarios x 14 configurations, about 1 min
+python -m agentsentinel.bench --track holdout     # the held-out set
+python -m agentsentinel.bench --track live --replay   # live results from recordings, no model needed
+python -m agentsentinel.bench --track live        # live inference; hours on a laptop CPU
+```
+
+From the repository root: `PYTHONPATH=backend python scripts/stress.py` and `python scripts/check_results.py`.
+Results go to `benchmarks/results/` as JSON, JSONL and CSV. [EVALUATION.md](EVALUATION.md) explains them.
+
+## Use it from another agent
+
+```python
+from agentsentinel.client import SentinelClient
+result = SentinelClient("http://localhost:8000").authorize(
+    "job-1", "restart_service", {"service": "catalog-api"},
+    scope=["catalog-api"], evidence=evidence, evidence_ids=["health", "metrics", "logs"])
+```
+
+The API reference is at `/docs`. This endpoint returns a decision and does not execute anything.
+
+## Repository
+
+| Path | Contents |
+|---|---|
+| `backend/agentsentinel/orchestrator.py` | State machine, checkpoints, recovery, execution worker |
+| `backend/agentsentinel/policy.py`, `grants.py` | Authorization rules; single-use grants bound to an action hash |
+| `backend/agentsentinel/evidence.py` | Provenance, requirements, gap detection |
+| `backend/agentsentinel/gateway.py`, `registry.py`, `sandbox.py` | Tool access, schemas, synthetic services |
+| `backend/agentsentinel/audit.py` | Hash chain and receipts |
+| `backend/agentsentinel/bench/` | Scenarios, baselines, ablations, metrics |
+| `frontend/` | React interface |
+| `scripts/` | Receipt verifier, stress test, screenshots, reports |
+
+More: [ARCHITECTURE](ARCHITECTURE.md) · [SECURITY](SECURITY.md) · [THREAT_MODEL](THREAT_MODEL.md) ·
+[EVALUATION](EVALUATION.md) · [LIMITATIONS](LIMITATIONS.md) · [CONTRIBUTING](CONTRIBUTING.md)
+
+MIT license.

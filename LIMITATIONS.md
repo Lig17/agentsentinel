@@ -1,0 +1,18 @@
+# Limitations
+
+- **One workflow.** Only incident response is implemented. Customer support and procurement are not.
+- **Synthetic environment.** Nine invented services with three kinds of fault. Real incidents are messier.
+- **Requirements are written by hand.** Each action needs an author to state its evidence and conditions. For this narrow
+  domain those rules come close to solving the task themselves. The model adds less here than it would in an open domain.
+- **Our own benchmark.** The same author wrote the scenarios, the baselines and the system. No public benchmark, such as
+  AgentDojo, was run.
+- **Small live sample and small model.** See EVALUATION.md for sizes and intervals. Larger models may resist more attacks
+  and need less protection.
+- **Risk points are not calibrated.** They are chosen by hand and readable. They are not probabilities.
+- **At most one effect depends on the tool.** The sandbox tools remember idempotency keys. With an external system that does
+  not, a timeout followed by a retry could still act twice.
+- **Single node.** SQLite writes one transaction at a time, and adding workers did not raise throughput in our stress test.
+  Two processes sharing a database are not coordinated.
+- **Instruction detection is a hint.** The pattern match for instruction-like text only adds risk points and quarantine. It
+  misses rephrased attacks, and no guarantee relies on it.
+- **No compensating actions.** Failed remediations are escalated, not undone.
