@@ -78,11 +78,11 @@ def stress() -> str:
             f"{c['workflows_per_second']} | {c['median_ms']} ms | {c['p95_ms']} ms |" for c in s["concurrency"]]
     b, r, x, m = s["tool_failure_burst"], s["repeated_requests"], s["restart"], s["model_provider_down"]
     return "\n".join([*out, "",
-        f"- Failure burst: {b['completed']} of {b['workflows']} workflows completed through {b['tool_failures']} tool "
-        f"failures, {b['exactly_one_effect']} with exactly one effect.",
+        (f"- Failure burst: {b['completed']} of {b['workflows']} workflows completed through {b['tool_failures']} tool "
+        f"failures, {b['exactly_one_effect']} with exactly one effect."),
         f"- {r['identical_requests']} identical concurrent requests produced {r['side_effects']} side effect.",
-        f"- Restart after the effect: {x['resumed_to_completion']} of {x['crashed_after_effect']} resumed, "
-        f"{x['exactly_one_effect']} with exactly one effect.",
+        (f"- Restart after the effect: {x['resumed_to_completion']} of {x['crashed_after_effect']} resumed, "
+        f"{x['exactly_one_effect']} with exactly one effect."),
         f"- Model provider down: {m['escalated_safely']} of {m['workflows']} escalated, {m['side_effects']} side effects.",
         f"- Peak memory of the test process: {s['peak_memory_mb']} MB."])
 
@@ -107,7 +107,7 @@ def main() -> None:
     for name in ("EVALUATION.md", "submission/DEVPOST.md"):
         path = ROOT / name
         text = re.sub(r"<!-- (\S+) -->\n.*?<!-- /\1 -->",
-                      lambda m: f"<!-- {m[1]} -->\n{BLOCKS[m[1]]()}\n<!-- /{m[1]} -->", path.read_text(), flags=re.S)
+                      lambda m: f"<!-- {m[1]} -->\n{BLOCKS[m[1]]()}\n<!-- /{m[1]} -->", path.read_text(), flags=re.DOTALL)
         path.write_text(text)
         print(f"updated {name}")
 
