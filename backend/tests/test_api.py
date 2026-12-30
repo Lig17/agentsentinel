@@ -179,3 +179,18 @@ def test_client_library(client, monkeypatch):
     c = SentinelClient("http://x", transport=httpx.MockTransport(forward))
     out = c.authorize("j", "restart_service", {"service": "catalog-api"}, ["catalog-api"], ev, ["health", "metrics", "logs"])
     assert out["decision"]["decision"] == "ALLOW"
+
+
+def test_approval_during_the_last_step_is_not_lost(app, client):
+    svc = app.state.service
+    wid = launch(client, "approval")
+    wait(client, wid)
+    time.sleep(0.1)
+    svc._active.add(wid)            # the worker has saved its state but has not returned yet
+    grant = client.get("/api/approvals").json()[0]
+    client.post(f"/api/approvals/{grant['id']}", json={"approve": True})
+    assert wid in svc._next
+    svc._active.discard(wid)
+    svc._submit(wid, svc._next.pop(wid))
+    time.sleep(0.2)
+    assert wait(client, wid)["state"] == "COMPLETED"

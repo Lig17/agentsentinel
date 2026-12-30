@@ -79,6 +79,7 @@ class Service:
                                        thread_name_prefix="workflow")
         self.changed = threading.Condition()
         self._active: set[str] = set()
+        self._next: dict[str, Any] = {}
         self._lock = threading.Lock()
 
     # -- providers
@@ -159,7 +160,8 @@ class Service:
 
     def _submit(self, wid: str, job: Any) -> None:
         with self._lock:
-            if wid in self._active:
+            if wid in self._active:     # run it when the current step has finished, instead of dropping it
+                self._next[wid] = job
                 return
             self._active.add(wid)
 
@@ -174,7 +176,10 @@ class Service:
             finally:
                 with self._lock:
                     self._active.discard(wid)
+                    following = self._next.pop(wid, None)
                 self._notify({})
+                if following:
+                    self._submit(wid, following)
         self.pool.submit(work)
 
     def _notify(self, _event: dict) -> None:
@@ -186,8 +191,12 @@ class Service:
         if row is None or not row["sid"].startswith(session + ":"):
             raise grants.GrantError("unknown approval request")
         out = grants.decide(self.store, grant_id, row["sid"], approve, "demo-operator")
-        eng = self._reload(row["workflow_id"])
-        self._submit(eng.wid, lambda: self._drive(eng, eng.approval_decided))
+        wid = row["workflow_id"]
+
+        def proceed() -> None:
+            eng = self._reload(wid)     # load inside the job, after any earlier step has saved its state
+            self._drive(eng, eng.approval_decided)
+        self._submit(wid, proceed)
         return out
 
     def resume_unfinished(self) -> list[str]:
