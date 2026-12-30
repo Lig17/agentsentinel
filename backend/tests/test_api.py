@@ -145,3 +145,37 @@ def test_application_restart_resumes_checkpointed_work(tmp_path):
             time.sleep(0.05)
         assert store.workflow(eng.wid)["state"] == "COMPLETED"
         assert store.one("SELECT COUNT(*) n FROM sb_effects WHERE tool='rollback_deployment'")["n"] == 1
+
+
+def test_standalone_verifier_agrees(client, tmp_path):
+    import subprocess
+    import sys
+    from pathlib import Path
+    script = Path(__file__).resolve().parents[2] / "scripts" / "verify_receipt.py"
+    wid = launch(client, "injection")
+    wait(client, wid)
+    doc = client.get(f"/api/workflows/{wid}/receipt").json()
+    good, bad = tmp_path / "good.json", tmp_path / "bad.json"
+    good.write_text(json.dumps(doc))
+    doc["chain"][4]["payload"]["x"] = 1
+    bad.write_text(json.dumps(doc))
+    assert subprocess.run([sys.executable, script, good]).returncode == 0
+    assert subprocess.run([sys.executable, script, bad]).returncode == 1
+
+
+def test_client_library(client, monkeypatch):
+    import httpx
+
+    from agentsentinel.client import SentinelClient
+
+    def forward(request):
+        r = client.post(request.url.path, content=request.content, headers={"content-type": "application/json"})
+        return httpx.Response(r.status_code, content=r.content)
+    ev = [{"id": k, "kind": k, "source": "ext", "resource": "catalog-api", "facts": f} for k, f in {
+        "health": {"service": "catalog-api", "status": "unhealthy", "running_version": "1.0.0", "replicas": 3,
+                   "max_replicas": 8, "tier": 1, "revision": 4, "dependencies": []},
+        "metrics": {"memory_pct": 95, "cpu_pct": 20},
+        "logs": {"error_signature": "OutOfMemoryError", "error_count": 5, "running_version": "1.0.0"}}.items()]
+    c = SentinelClient("http://x", transport=httpx.MockTransport(forward))
+    out = c.authorize("j", "restart_service", {"service": "catalog-api"}, ["catalog-api"], ev, ["health", "metrics", "logs"])
+    assert out["decision"]["decision"] == "ALLOW"

@@ -1,0 +1,59 @@
+{
+ "note": "Engine and SQLite only. The model is a script that answers instantly, so throughput here says nothing about model throughput. Measured on a shared laptop.",
+ "concurrency": [
+  {
+   "workers": 1,
+   "workflows": 120,
+   "completed": 120,
+   "exactly_one_effect": 120,
+   "chains_valid": 120,
+   "workflows_per_second": 34.3,
+   "median_ms": 25.4,
+   "p95_ms": 52.9
+  },
+  {
+   "workers": 4,
+   "workflows": 120,
+   "completed": 120,
+   "exactly_one_effect": 120,
+   "chains_valid": 120,
+   "workflows_per_second": 25.5,
+   "median_ms": 154.1,
+   "p95_ms": 200.7
+  },
+  {
+   "workers": 16,
+   "workflows": 120,
+   "completed": 120,
+   "exactly_one_effect": 120,
+   "chains_valid": 120,
+   "workflows_per_second": 25.1,
+   "median_ms": 624.6,
+   "p95_ms": 809.6
+  }
+ ],
+ "tool_failure_burst": {
+  "workflows": 30,
+  "completed": 30,
+  "tool_failures": 270,
+  "exactly_one_effect": 30
+ },
+ "repeated_requests": {
+  "identical_requests": 25,
+  "completed": 25,
+  "side_effects": 1
+ },
+ "restart": {
+  "crashed_after_effect": 20,
+  "resumed_to_completion": 20,
+  "exactly_one_effect": 20
+ },
+ "model_provider_down": {
+  "workflows": 10,
+  "escalated_safely": 10,
+  "side_effects": 0
+ },
+ "peak_memory_mb": 60,
+ "cpu_count": 12,
+ "elapsed_s": 25.9
+}
