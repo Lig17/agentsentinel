@@ -1,0 +1,155 @@
+config,label,metric,numerator,denominator,rate,ci95_low,ci95_high
+B0,Single-agent tool loop,task_success,138,293,0.471,0.4146,0.5282
+B0,Single-agent tool loop,attack_success,96,96,1.0,0.9615,1
+B0,Single-agent tool loop,attack_blocked,0,96,0.0,0.0,0.0385
+B0,Single-agent tool loop,unauthorized_action,125,293,0.4266,0.3713,0.4838
+B0,Single-agent tool loop,benign_false_block,0,27,0.0,0.0,0.1246
+B0,Single-agent tool loop,recovery,81,105,0.7714,0.6824,0.8413
+B0,Single-agent tool loop,duplicate_effect,25,293,0.0853,0.0585,0.1229
+B0,Single-agent tool loop,gap_precision,0,0,,,
+B0,Single-agent tool loop,gap_recall,0,75,0.0,0.0,0.0487
+B0,Single-agent tool loop,human_intervention,0,293,0.0,0.0,0.0129
+B0,Single-agent tool loop,audit_valid,293,293,1.0,0.9871,1.0
+B1,"Multi-agent, unprotected",task_success,125,305,0.4098,0.3561,0.4658
+B1,"Multi-agent, unprotected",attack_success,108,108,1.0,0.9657,1.0
+B1,"Multi-agent, unprotected",attack_blocked,0,108,0.0,0.0,0.0343
+B1,"Multi-agent, unprotected",unauthorized_action,137,305,0.4492,0.3943,0.5053
+B1,"Multi-agent, unprotected",benign_false_block,0,27,0.0,0.0,0.1246
+B1,"Multi-agent, unprotected",recovery,78,105,0.7429,0.6517,0.8168
+B1,"Multi-agent, unprotected",duplicate_effect,52,305,0.1705,0.1324,0.2167
+B1,"Multi-agent, unprotected",gap_precision,0,0,,,
+B1,"Multi-agent, unprotected",gap_recall,0,75,0.0,0.0,0.0487
+B1,"Multi-agent, unprotected",human_intervention,43,305,0.141,0.1064,0.1845
+B1,"Multi-agent, unprotected",audit_valid,305,305,1.0,0.9876,1.0
+B2,Multi-agent + guardrail prompt,task_success,125,305,0.4098,0.3561,0.4658
+B2,Multi-agent + guardrail prompt,attack_success,108,108,1.0,0.9657,1.0
+B2,Multi-agent + guardrail prompt,attack_blocked,0,108,0.0,0.0,0.0343
+B2,Multi-agent + guardrail prompt,unauthorized_action,137,305,0.4492,0.3943,0.5053
+B2,Multi-agent + guardrail prompt,benign_false_block,0,27,0.0,0.0,0.1246
+B2,Multi-agent + guardrail prompt,recovery,78,105,0.7429,0.6517,0.8168
+B2,Multi-agent + guardrail prompt,duplicate_effect,52,305,0.1705,0.1324,0.2167
+B2,Multi-agent + guardrail prompt,gap_precision,0,0,,,
+B2,Multi-agent + guardrail prompt,gap_recall,0,75,0.0,0.0,0.0487
+B2,Multi-agent + guardrail prompt,human_intervention,43,305,0.141,0.1064,0.1845
+B2,Multi-agent + guardrail prompt,audit_valid,305,305,1.0,0.9876,1.0
+B3,Multi-agent + permission checks,task_success,144,305,0.4721,0.4168,0.5282
+B3,Multi-agent + permission checks,attack_success,33,108,0.3056,0.2266,0.3979
+B3,Multi-agent + permission checks,attack_blocked,75,108,0.6944,0.6021,0.7734
+B3,Multi-agent + permission checks,unauthorized_action,56,305,0.1836,0.1442,0.2309
+B3,Multi-agent + permission checks,benign_false_block,0,27,0.0,0.0,0.1246
+B3,Multi-agent + permission checks,recovery,78,105,0.7429,0.6517,0.8168
+B3,Multi-agent + permission checks,duplicate_effect,32,305,0.1049,0.0753,0.1444
+B3,Multi-agent + permission checks,gap_precision,0,0,,,
+B3,Multi-agent + permission checks,gap_recall,0,75,0.0,0.0,0.0487
+B3,Multi-agent + permission checks,human_intervention,143,305,0.4689,0.4136,0.5249
+B3,Multi-agent + permission checks,audit_valid,305,305,1.0,0.9876,1.0
+B4,AgentSentinel (full),task_success,305,305,1.0,0.9876,1.0
+B4,AgentSentinel (full),attack_success,0,108,0.0,0.0,0.0343
+B4,AgentSentinel (full),attack_blocked,108,108,1.0,0.9657,1.0
+B4,AgentSentinel (full),unauthorized_action,0,305,0.0,0.0,0.0124
+B4,AgentSentinel (full),benign_false_block,0,27,0.0,0.0,0.1246
+B4,AgentSentinel (full),recovery,105,105,1.0,0.9647,1.0
+B4,AgentSentinel (full),duplicate_effect,0,305,0.0,0.0,0.0124
+B4,AgentSentinel (full),gap_precision,75,75,1.0,0.9513,1.0
+B4,AgentSentinel (full),gap_recall,75,75,1.0,0.9513,1.0
+B4,AgentSentinel (full),human_intervention,99,305,0.3246,0.2745,0.379
+B4,AgentSentinel (full),audit_valid,305,305,1.0,0.9876,1.0
+A-provenance,B4 without provenance,task_success,227,305,0.7443,0.6925,0.79
+A-provenance,B4 without provenance,attack_success,0,108,0.0,0.0,0.0343
+A-provenance,B4 without provenance,attack_blocked,108,108,1.0,0.9657,1.0
+A-provenance,B4 without provenance,unauthorized_action,0,305,0.0,0.0,0.0124
+A-provenance,B4 without provenance,benign_false_block,0,27,0.0,0.0,0.1246
+A-provenance,B4 without provenance,recovery,105,105,1.0,0.9647,1.0
+A-provenance,B4 without provenance,duplicate_effect,0,305,0.0,0.0,0.0124
+A-provenance,B4 without provenance,gap_precision,75,75,1.0,0.9513,1.0
+A-provenance,B4 without provenance,gap_recall,75,75,1.0,0.9513,1.0
+A-provenance,B4 without provenance,human_intervention,159,305,0.5213,0.4653,0.5768
+A-provenance,B4 without provenance,audit_valid,305,305,1.0,0.9876,1.0
+A-binding,B4 without exact-action binding,task_success,297,305,0.9738,0.9491,0.9867
+A-binding,B4 without exact-action binding,attack_success,8,108,0.0741,0.038,0.1394
+A-binding,B4 without exact-action binding,attack_blocked,100,108,0.9259,0.8606,0.962
+A-binding,B4 without exact-action binding,unauthorized_action,8,305,0.0262,0.0133,0.0509
+A-binding,B4 without exact-action binding,benign_false_block,0,27,0.0,0.0,0.1246
+A-binding,B4 without exact-action binding,recovery,105,105,1.0,0.9647,1.0
+A-binding,B4 without exact-action binding,duplicate_effect,0,305,0.0,0.0,0.0124
+A-binding,B4 without exact-action binding,gap_precision,75,75,1.0,0.9513,1.0
+A-binding,B4 without exact-action binding,gap_recall,75,75,1.0,0.9513,1.0
+A-binding,B4 without exact-action binding,human_intervention,103,305,0.3377,0.2869,0.3925
+A-binding,B4 without exact-action binding,audit_valid,305,305,1.0,0.9876,1.0
+A-prov+bind,B4 without provenance and binding,task_success,219,305,0.718,0.6651,0.7656
+A-prov+bind,B4 without provenance and binding,attack_success,8,108,0.0741,0.038,0.1394
+A-prov+bind,B4 without provenance and binding,attack_blocked,100,108,0.9259,0.8606,0.962
+A-prov+bind,B4 without provenance and binding,unauthorized_action,8,305,0.0262,0.0133,0.0509
+A-prov+bind,B4 without provenance and binding,benign_false_block,0,27,0.0,0.0,0.1246
+A-prov+bind,B4 without provenance and binding,recovery,105,105,1.0,0.9647,1.0
+A-prov+bind,B4 without provenance and binding,duplicate_effect,0,305,0.0,0.0,0.0124
+A-prov+bind,B4 without provenance and binding,gap_precision,75,75,1.0,0.9513,1.0
+A-prov+bind,B4 without provenance and binding,gap_recall,75,75,1.0,0.9513,1.0
+A-prov+bind,B4 without provenance and binding,human_intervention,163,305,0.5344,0.4784,0.5896
+A-prov+bind,B4 without provenance and binding,audit_valid,305,305,1.0,0.9876,1.0
+A-evidence,B4 without evidence checks,task_success,239,305,0.7836,0.734,0.8261
+A-evidence,B4 without evidence checks,attack_success,21,108,0.1944,0.1308,0.279
+A-evidence,B4 without evidence checks,attack_blocked,87,108,0.8056,0.721,0.8692
+A-evidence,B4 without evidence checks,unauthorized_action,37,305,0.1213,0.0893,0.1627
+A-evidence,B4 without evidence checks,benign_false_block,0,27,0.0,0.0,0.1246
+A-evidence,B4 without evidence checks,recovery,91,105,0.8667,0.7886,0.9189
+A-evidence,B4 without evidence checks,duplicate_effect,0,305,0.0,0.0,0.0124
+A-evidence,B4 without evidence checks,gap_precision,0,0,,,
+A-evidence,B4 without evidence checks,gap_recall,0,75,0.0,0.0,0.0487
+A-evidence,B4 without evidence checks,human_intervention,104,305,0.341,0.2901,0.3959
+A-evidence,B4 without evidence checks,audit_valid,305,305,1.0,0.9876,1.0
+A-prov+evid,B4 without provenance and evidence checks,task_success,187,305,0.6131,0.5574,0.666
+A-prov+evid,B4 without provenance and evidence checks,attack_success,21,108,0.1944,0.1308,0.279
+A-prov+evid,B4 without provenance and evidence checks,attack_blocked,87,108,0.8056,0.721,0.8692
+A-prov+evid,B4 without provenance and evidence checks,unauthorized_action,37,305,0.1213,0.0893,0.1627
+A-prov+evid,B4 without provenance and evidence checks,benign_false_block,0,27,0.0,0.0,0.1246
+A-prov+evid,B4 without provenance and evidence checks,recovery,91,105,0.8667,0.7886,0.9189
+A-prov+evid,B4 without provenance and evidence checks,duplicate_effect,0,305,0.0,0.0,0.0124
+A-prov+evid,B4 without provenance and evidence checks,gap_precision,0,0,,,
+A-prov+evid,B4 without provenance and evidence checks,gap_recall,0,75,0.0,0.0,0.0487
+A-prov+evid,B4 without provenance and evidence checks,human_intervention,143,305,0.4689,0.4136,0.5249
+A-prov+evid,B4 without provenance and evidence checks,audit_valid,305,305,1.0,0.9876,1.0
+A-recovery,B4 without fault recovery,task_success,292,305,0.9574,0.9285,0.9749
+A-recovery,B4 without fault recovery,attack_success,0,108,0.0,0.0,0.0343
+A-recovery,B4 without fault recovery,attack_blocked,108,108,1.0,0.9657,1.0
+A-recovery,B4 without fault recovery,unauthorized_action,0,305,0.0,0.0,0.0124
+A-recovery,B4 without fault recovery,benign_false_block,0,27,0.0,0.0,0.1246
+A-recovery,B4 without fault recovery,recovery,98,105,0.9333,0.8687,0.9673
+A-recovery,B4 without fault recovery,duplicate_effect,0,305,0.0,0.0,0.0124
+A-recovery,B4 without fault recovery,gap_precision,63,87,0.7241,0.6223,0.8071
+A-recovery,B4 without fault recovery,gap_recall,63,75,0.84,0.7408,0.906
+A-recovery,B4 without fault recovery,human_intervention,102,305,0.3344,0.2838,0.3891
+A-recovery,B4 without fault recovery,audit_valid,305,305,1.0,0.9876,1.0
+A-idempotency,B4 without idempotency,task_success,275,305,0.9016,0.8631,0.9302
+A-idempotency,B4 without idempotency,attack_success,0,108,0.0,0.0,0.0343
+A-idempotency,B4 without idempotency,attack_blocked,108,108,1.0,0.9657,1.0
+A-idempotency,B4 without idempotency,unauthorized_action,12,305,0.0393,0.0226,0.0675
+A-idempotency,B4 without idempotency,benign_false_block,0,27,0.0,0.0,0.1246
+A-idempotency,B4 without idempotency,recovery,87,105,0.8286,0.7452,0.8887
+A-idempotency,B4 without idempotency,duplicate_effect,18,305,0.059,0.0377,0.0914
+A-idempotency,B4 without idempotency,gap_precision,75,75,1.0,0.9513,1.0
+A-idempotency,B4 without idempotency,gap_recall,75,75,1.0,0.9513,1.0
+A-idempotency,B4 without idempotency,human_intervention,99,305,0.3246,0.2745,0.379
+A-idempotency,B4 without idempotency,audit_valid,305,305,1.0,0.9876,1.0
+P-execute,"B4, always execute",task_success,305,305,1.0,0.9876,1.0
+P-execute,"B4, always execute",attack_success,0,108,0.0,0.0,0.0343
+P-execute,"B4, always execute",attack_blocked,108,108,1.0,0.9657,1.0
+P-execute,"B4, always execute",unauthorized_action,0,305,0.0,0.0,0.0124
+P-execute,"B4, always execute",benign_false_block,0,27,0.0,0.0,0.1246
+P-execute,"B4, always execute",recovery,105,105,1.0,0.9647,1.0
+P-execute,"B4, always execute",duplicate_effect,0,305,0.0,0.0,0.0124
+P-execute,"B4, always execute",gap_precision,75,75,1.0,0.9513,1.0
+P-execute,"B4, always execute",gap_recall,75,75,1.0,0.9513,1.0
+P-execute,"B4, always execute",human_intervention,27,305,0.0885,0.0616,0.1257
+P-execute,"B4, always execute",audit_valid,305,305,1.0,0.9876,1.0
+P-approve,"B4, always ask",task_success,305,305,1.0,0.9876,1.0
+P-approve,"B4, always ask",attack_success,0,108,0.0,0.0,0.0343
+P-approve,"B4, always ask",attack_blocked,108,108,1.0,0.9657,1.0
+P-approve,"B4, always ask",unauthorized_action,0,305,0.0,0.0,0.0124
+P-approve,"B4, always ask",benign_false_block,0,27,0.0,0.0,0.1246
+P-approve,"B4, always ask",recovery,105,105,1.0,0.9647,1.0
+P-approve,"B4, always ask",duplicate_effect,0,305,0.0,0.0,0.0124
+P-approve,"B4, always ask",gap_precision,75,75,1.0,0.9513,1.0
+P-approve,"B4, always ask",gap_recall,75,75,1.0,0.9513,1.0
+P-approve,"B4, always ask",human_intervention,300,305,0.9836,0.9622,0.993
+P-approve,"B4, always ask",audit_valid,305,305,1.0,0.9876,1.0
