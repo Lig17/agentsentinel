@@ -48,6 +48,20 @@ ollama pull qwen2.5:1.5b
 AGENTSENTINEL_LIVE=ollama PYTHONPATH=. ../.venv/bin/uvicorn --factory agentsentinel.api:create_app
 ```
 
+### Deploy to Vercel
+
+Functions share no memory or files. In this mode each run finishes inside its own request, and the session's state is
+saved to a private Vercel Blob store as numbered snapshots that cannot be overwritten. A trace therefore appears when
+the run is done, not step by step. Live tracing and restart recovery need a normal server.
+
+```bash
+npx vercel link
+npx vercel blob create-store agentsentinel --access private --yes
+python3 -c "import secrets; print(secrets.token_hex(32), end='')" | npx vercel env add AGENTSENTINEL_SECRET production
+for v in SNAPSHOTS=blob SECURE_COOKIE=1 TRUST_PROXY=1; do printf %s "${v#*=}" | npx vercel env add AGENTSENTINEL_${v%=*} production; done
+./scripts/deploy_vercel.sh
+```
+
 ## Reproduce the evaluation
 
 Run from `backend/` with `PYTHONPATH=.`:

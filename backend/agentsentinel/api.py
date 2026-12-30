@@ -25,6 +25,7 @@ from .config import BASELINES, signing_key
 from .registry import TOOLS
 from .schemas import TERMINAL, ActionProposal, Evidence, State
 from .service import DEMOS, ROOT, Service
+from .snapshots import BlobSnapshots, Conflict, SessionSync, Snapshots, dump
 
 SESSION = re.compile(r"^[A-Za-z0-9_-]{20,64}$")
 RESULTS = Path(os.environ.get("AGENTSENTINEL_RESULTS", ROOT / "benchmarks" / "results"))
@@ -72,11 +73,16 @@ class RateLimiter:
         return True
 
 
-def create_app(db: str | None = None, recordings: str | None = None) -> FastAPI:
+def create_app(db: str | None = None, recordings: str | None = None, snapshots: Snapshots | None = None) -> FastAPI:
     path = db or os.environ.get("AGENTSENTINEL_DB", str(ROOT / "data" / "agentsentinel.db"))
     if path != ":memory:":
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-    svc = Service(path, recordings)
+    if snapshots is None and os.environ.get("AGENTSENTINEL_SNAPSHOTS") == "blob":
+        snapshots = BlobSnapshots()
+    svc = Service(path, recordings, inline=snapshots is not None)
+    sync = SessionSync(svc.store, snapshots) if snapshots else None
+    locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+    behind_proxy = os.environ.get("AGENTSENTINEL_TRUST_PROXY") == "1"
     launches = RateLimiter(int(os.environ.get("AGENTSENTINEL_LAUNCHES_PER_MINUTE", "12")), 60)
     requests = RateLimiter(600, 60)
 
@@ -87,6 +93,9 @@ def create_app(db: str | None = None, recordings: str | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        if sync:    # state belongs to requests here: nothing to resume or clean up locally
+            yield
+            return
         await asyncio.to_thread(svc.resume_unfinished)
         task = asyncio.create_task(housekeeping())
         yield
@@ -95,16 +104,55 @@ def create_app(db: str | None = None, recordings: str | None = None) -> FastAPI:
     app = FastAPI(title="AgentSentinel", version=__version__, lifespan=lifespan)
     app.state.service = svc
 
+    def address(request: Request) -> str:
+        if behind_proxy and (real := request.headers.get("x-real-ip")):
+            return real
+        return request.client.host if request.client else "unknown"
+
+    async def synced(request: Request, call_next: Any) -> Response:
+        """Give the handler this session's latest state, and save what it changed before answering."""
+        assert sync is not None
+        session, raw = request.state.session, request.cookies.get("rev", "0")
+        fresh = request.cookies.get("session") != session
+        revision = int(raw) if raw.isdigit() and len(raw) < 7 and not fresh else 0
+        async with locks[session]:
+            try:
+                await asyncio.to_thread(sync.load, session, revision)
+            except KeyError:
+                return JSONResponse({"detail": "this session has expired, reload the page"}, 410,
+                                    headers={"Set-Cookie": "session=; Path=/; Max-Age=0"})
+            response: Response = await call_next(request)
+            if request.method != "POST" or response.status_code >= 400:
+                return response
+            sync.local.pop(session, None)
+            try:
+                body = await asyncio.to_thread(dump, svc.store, session)
+                await asyncio.to_thread(sync.remote.write, session, revision + 1, body)
+            except Conflict:
+                response = JSONResponse({"detail": "this session changed in another tab, please try again"}, 409)
+            except Exception:  # noqa: BLE001 - unsaved work must not be reported as done
+                return JSONResponse({"detail": "the result could not be saved, please try again"}, 503)
+            else:
+                sync.local[session] = revision + 1
+            response.set_cookie("rev", str(revision + 1), httponly=True, samesite="strict", max_age=86400,
+                                secure=os.environ.get("AGENTSENTINEL_SECURE_COOKIE") == "1")
+            return response
+
+    stateless = ("/api/meta", "/api/benchmarks", "/api/v1/")
+
     @app.middleware("http")
     async def guard(request: Request, call_next: Any) -> Response:
-        client = request.client.host if request.client else "unknown"
+        client = address(request)
         if request.url.path.startswith("/api/") and not requests.allow(client):
             return JSONResponse({"detail": "too many requests"}, 429)
         if int(request.headers.get("content-length") or 0) > 100_000:
             return JSONResponse({"detail": "request is too large"}, 413)
         cookie = request.cookies.get("session", "")
         request.state.session = cookie if SESSION.match(cookie) else secrets.token_urlsafe(24)
-        response: Response = await call_next(request)
+        if sync and request.url.path.startswith("/api/") and not request.url.path.startswith(stateless):
+            response: Response = await synced(request, call_next)
+        else:
+            response = await call_next(request)
         if request.state.session != cookie:
             response.set_cookie("session", request.state.session, httponly=True, samesite="strict",
                                 max_age=86400, secure=os.environ.get("AGENTSENTINEL_SECURE_COOKIE") == "1")
@@ -147,7 +195,7 @@ def create_app(db: str | None = None, recordings: str | None = None) -> FastAPI:
     def launch(request: Request, body: LaunchRequest) -> dict[str, str]:
         if body.scenario not in DEMOS:
             raise HTTPException(422, "unknown scenario")
-        client = request.client.host if request.client else "unknown"
+        client = address(request)
         if not launches.allow(client):
             raise HTTPException(429, "launch limit reached, try again in a minute")
         try:
@@ -172,7 +220,7 @@ def create_app(db: str | None = None, recordings: str | None = None) -> FastAPI:
                     seq = e["seq"]
                     yield f"id: {seq}\ndata: {json.dumps(e)}\n\n"
                 row = await asyncio.to_thread(svc.store.one, "SELECT state FROM workflows WHERE id=?", wid)
-                if not new and (row is None or State(row["state"]) in TERMINAL):
+                if not new and (sync or row is None or State(row["state"]) in TERMINAL):
                     yield "event: end\ndata: {}\n\n"
                     return
                 idle = 0.0 if new else idle + 0.15

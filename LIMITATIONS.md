@@ -16,3 +16,6 @@
 - **Instruction detection is a hint.** The pattern match for instruction-like text only adds risk points and quarantine. It
   misses rephrased attacks, and no guarantee relies on it.
 - **No compensating actions.** Failed remediations are escalated, not undone.
+- **The Vercel deployment differs from a normal server.** Runs finish within one request, so there is no live streaming. If
+  an instance dies during a run, that run is lost instead of resumed. Rate limits are kept per instance. Session snapshots
+  are not deleted automatically.

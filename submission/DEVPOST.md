@@ -144,5 +144,5 @@ Python, FastAPI, Pydantic, SQLite, React, TypeScript, Vite, Ollama, Qwen2.5, Doc
 ## Links
 
 - Live demo: **[ADD AFTER DEPLOYMENT]**
-- Source code: **[ADD AFTER PUBLISHING]**
+- Source code: https://github.com/Lig17/agentsentinel
 - Video: **[ADD AFTER UPLOAD]**

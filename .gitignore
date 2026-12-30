@@ -10,3 +10,7 @@ frontend/dist/
 .ruff_cache/
 *.egg-info/
 data/
+public/
+.vercel/
+.env*
+!.env.example

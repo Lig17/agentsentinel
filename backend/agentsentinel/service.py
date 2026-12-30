@@ -71,7 +71,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class Service:
-    def __init__(self, db: str, recordings: str | Path | None = None) -> None:
+    def __init__(self, db: str, recordings: str | Path | None = None, inline: bool = False) -> None:
+        self.inline = inline    # finish each workflow step inside the request that started it
         self.store = Store(db)
         self.recordings = Recordings(recordings or os.environ.get("AGENTSENTINEL_RECORDINGS")
                                      or ROOT / "benchmarks" / "recordings" / "demo.jsonl")
@@ -180,7 +181,10 @@ class Service:
                 self._notify({})
                 if following:
                     self._submit(wid, following)
-        self.pool.submit(work)
+        if self.inline:
+            work()
+        else:
+            self.pool.submit(work)
 
     def _notify(self, _event: dict) -> None:
         with self.changed:
