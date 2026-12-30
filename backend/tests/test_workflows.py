@@ -126,6 +126,16 @@ class TestRecovery:
         assert fresh.run() is State.COMPLETED
         assert actions(second) == ["rollback_deployment"]
         assert audit.verify_chain(audit.events(second, eng.wid))["valid"]
+        assert "action.blocked" not in types(second, eng)
+
+    def test_crash_after_an_approved_effect_does_not_ask_again(self, store):
+        eng = make(store, service="payments-api", fault="memory_leak", faults={"crash": {"after": "effect"}})
+        eng.run()
+        grants.decide(store, eng.ctx["grant_id"], SID, True, "op")
+        with pytest.raises(SimulatedCrash):
+            eng.approval_decided()
+        fresh = Engine.load(store, eng.wid, SimulatedProvider(), secret=SECRET, sleep=lambda _s: None)
+        assert fresh.run() is State.COMPLETED and actions(store) == ["restart_service"]
 
     def test_duplicate_request_has_one_effect(self, store):
         assert make(store).run() is State.COMPLETED

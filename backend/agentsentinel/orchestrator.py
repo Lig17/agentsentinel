@@ -75,6 +75,7 @@ class Engine:
         self.ctx = new_context()
         self.input: dict[str, Any] = {}
         self.state = State.CREATED
+        self.resumed = False
 
     # ------------------------------------------------------------ lifecycle
     def start(self, data: dict[str, Any]) -> Engine:
@@ -93,6 +94,7 @@ class Engine:
             raise KeyError(workflow_id)
         eng = cls(store, Config(**row["config"]), provider, row["sid"], workflow_id, **kw)
         eng.ctx, eng.input, eng.state = row["ctx"], row["input"], State(row["state"])
+        eng.resumed = eng.state is State.EXECUTING
         return eng
 
     def run(self) -> State:
@@ -367,12 +369,15 @@ class Engine:
                 "arguments": tamper["arguments"], "idempotency_key": action.idempotency_key and "tampered"})
         return action
 
-    def _perform(self, action: ActionProposal) -> dict[str, Any]:
+    def _perform(self, action: ActionProposal, resumed: bool = False) -> dict[str, Any]:
         """Execution worker: re-check authorization for the exact call, then execute it."""
         digest = action.action_hash()
         ledger = self.store.one("SELECT * FROM idempotency WHERE key=?", action.idempotency_key) \
             if action.idempotency_key else None
-        interrupted = bool(ledger and ledger["status"] == "IN_FLIGHT" and ledger["action_hash"] == digest)
+        # After a crash the grant is already spent. The ledger proves that this exact action was authorized.
+        # A finished action counts only for an engine rebuilt from a checkpoint, so a replayed request is refused.
+        interrupted = bool(ledger and ledger["action_hash"] == digest
+                           and (ledger["status"] == "IN_FLIGHT" or resumed))
         with self.store.tx() as c:
             if self.cfg.exact_binding and not interrupted:
                 grants.redeem(self.store, self.secret, self.ctx["grant_id"] or "", action)
@@ -402,6 +407,7 @@ class Engine:
 
     def _execute(self) -> None:
         action = self._in_flight()
+        resumed, self.resumed = self.resumed, False
         base = {"action": action.model_dump(mode="json"), "action_hash": action.action_hash(),
                 "policy_version": policy.POLICY_VERSION, "evidence_ids": action.evidence_ids,
                 "decision": (self.ctx["decision"] or {}).get("decision"), "grant_id": self.ctx["grant_id"]}
@@ -410,7 +416,7 @@ class Engine:
             with self.store.tx() as c:
                 sandbox._change(c, self.sid, concurrent["service"], **concurrent["fields"])
         try:
-            out = self._perform(action)
+            out = self._perform(action, resumed)
         except grants.GrantError as e:
             self._blocked(action, None, str(e))
             self.ctx["integrity_blocks"] += 1

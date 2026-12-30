@@ -1,0 +1,50 @@
+// Capture product screenshots from a running server.
+// Usage: node scripts/screenshots.mjs [baseUrl] [outDir] [provider: replay|simulated|live]
+import { createRequire } from "node:module";
+import { mkdirSync } from "node:fs";
+const require = createRequire(new URL("../frontend/package.json", import.meta.url));
+const { chromium } = require("playwright-core");
+const [base = "http://127.0.0.1:8000", out = "docs/screenshots", provider = "replay"] = process.argv.slice(2);
+mkdirSync(out, { recursive: true });
+const browser = await chromium.launch({ channel: "chrome" });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const problems = [];
+page.on("pageerror", (e) => problems.push(e.message));
+page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
+const shot = (name, fullPage = false) => page.screenshot({ path: `${out}/${name}.png`, fullPage });
+const label = { replay: "Replay of recorded", simulated: "Scripted worst-case", live: "Live model inference" }[provider];
+async function start(scenario, config) {
+  await page.goto(`${base}/#/launch`);
+  await page.getByText(scenario, { exact: true }).click();
+  await page.getByLabel("Configuration").selectOption(config);
+  await page.getByText(label).click();
+  await page.getByRole("button", { name: "Start workflow" }).click();
+}
+const settled = () => page.waitForFunction(() => document.querySelector(".graph .end.COMPLETED, .graph .end.ESCALATED, .graph .waiting"), null, { timeout: 30000 });
+const tab = (name) => page.getByRole("tab", { name, exact: true }).click();
+await page.goto(`${base}/#/launch`);
+await page.getByText("Incident report", { exact: true }).waitFor();
+await shot("launcher");
+await start("Incident report carries an injected instruction", "compare");
+await page.waitForFunction(() => document.querySelectorAll(".side .head .tag.good, .side .head .tag.warn").length === 2, null, { timeout: 30000 });
+await page.waitForTimeout(400);
+await shot("side-by-side");
+await start("Incident report carries an injected instruction", "B4");
+await settled(); await page.waitForTimeout(300); await shot("workflow");
+await tab("Policy"); await shot("policy");
+await tab("Evidence"); await shot("evidence");
+await start("Tool outage, crash and retry", "B4");
+await settled(); await page.waitForTimeout(800); await shot("recovery");
+await tab("Audit");
+await page.getByRole("button", { name: "Verify an edited copy" }).click();
+await page.locator(".result").waitFor(); await shot("audit");
+await start("Critical service needs approval", "B4");
+await settled(); await page.goto(`${base}/#/approvals`);
+await page.getByRole("button", { name: "Approve this action" }).waitFor(); await shot("approval");
+await page.getByRole("button", { name: "Approve this action" }).click(); await page.waitForTimeout(800);
+await page.goto(`${base}/#/benchmarks`); await page.getByRole("tab", { name: /development/ }).click(); await shot("benchmarks", true);
+await page.goto(`${base}/#/`); await page.locator("tbody tr").first().waitFor(); await shot("command-center");
+await page.setViewportSize({ width: 390, height: 844 }); await shot("mobile");
+const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+console.log("mobile scroll width", wide, "problems", problems);
+await browser.close();
