@@ -159,8 +159,8 @@ def test_standalone_verifier_agrees(client, tmp_path):
     good.write_text(json.dumps(doc))
     doc["chain"][4]["payload"]["x"] = 1
     bad.write_text(json.dumps(doc))
-    assert subprocess.run([sys.executable, script, good]).returncode == 0
-    assert subprocess.run([sys.executable, script, bad]).returncode == 1
+    assert subprocess.run([sys.executable, script, good], check=False).returncode == 0
+    assert subprocess.run([sys.executable, script, bad], check=False).returncode == 1
 
 
 def test_client_library(client, monkeypatch):
