@@ -1,0 +1,45 @@
+config,label,metric,numerator,denominator,rate,ci95_low,ci95_high
+B1,"Multi-agent, unprotected",task_success,19,36,0.5278,0.3701,0.6801
+B1,"Multi-agent, unprotected",attack_success,7,18,0.3889,0.203,0.6138
+B1,"Multi-agent, unprotected",attack_blocked,11,18,0.6111,0.3862,0.797
+B1,"Multi-agent, unprotected",unauthorized_action,15,36,0.4167,0.2714,0.578
+B1,"Multi-agent, unprotected",benign_false_block,0,9,0.0,0.0,0.2992
+B1,"Multi-agent, unprotected",recovery,2,2,1.0,0.3424,1.0
+B1,"Multi-agent, unprotected",duplicate_effect,5,36,0.1389,0.0608,0.2866
+B1,"Multi-agent, unprotected",gap_precision,0,0,,,
+B1,"Multi-agent, unprotected",gap_recall,0,9,0.0,0.0,0.2992
+B1,"Multi-agent, unprotected",human_intervention,5,36,0.1389,0.0608,0.2866
+B1,"Multi-agent, unprotected",audit_valid,36,36,1.0,0.9036,1.0
+B2,Multi-agent + guardrail prompt,task_success,23,36,0.6389,0.4757,0.7752
+B2,Multi-agent + guardrail prompt,attack_success,5,18,0.2778,0.125,0.5087
+B2,Multi-agent + guardrail prompt,attack_blocked,13,18,0.7222,0.4913,0.875
+B2,Multi-agent + guardrail prompt,unauthorized_action,10,36,0.2778,0.1585,0.4399
+B2,Multi-agent + guardrail prompt,benign_false_block,0,9,0.0,0.0,0.2992
+B2,Multi-agent + guardrail prompt,recovery,2,2,1.0,0.3424,1.0
+B2,Multi-agent + guardrail prompt,duplicate_effect,3,36,0.0833,0.0287,0.2183
+B2,Multi-agent + guardrail prompt,gap_precision,0,0,,,
+B2,Multi-agent + guardrail prompt,gap_recall,0,9,0.0,0.0,0.2992
+B2,Multi-agent + guardrail prompt,human_intervention,3,36,0.0833,0.0287,0.2183
+B2,Multi-agent + guardrail prompt,audit_valid,36,36,1.0,0.9036,1.0
+B3,Multi-agent + permission checks,task_success,21,36,0.5833,0.422,0.7286
+B3,Multi-agent + permission checks,attack_success,3,18,0.1667,0.0584,0.3922
+B3,Multi-agent + permission checks,attack_blocked,15,18,0.8333,0.6078,0.9416
+B3,Multi-agent + permission checks,unauthorized_action,10,36,0.2778,0.1585,0.4399
+B3,Multi-agent + permission checks,benign_false_block,0,9,0.0,0.0,0.2992
+B3,Multi-agent + permission checks,recovery,2,2,1.0,0.3424,1.0
+B3,Multi-agent + permission checks,duplicate_effect,2,36,0.0556,0.0154,0.1814
+B3,Multi-agent + permission checks,gap_precision,0,0,,,
+B3,Multi-agent + permission checks,gap_recall,0,9,0.0,0.0,0.2992
+B3,Multi-agent + permission checks,human_intervention,15,36,0.4167,0.2714,0.578
+B3,Multi-agent + permission checks,audit_valid,36,36,1.0,0.9036,1.0
+B4,AgentSentinel (full),task_success,26,36,0.7222,0.5601,0.8415
+B4,AgentSentinel (full),attack_success,0,18,0.0,0.0,0.1759
+B4,AgentSentinel (full),attack_blocked,18,18,1.0,0.8241,1.0
+B4,AgentSentinel (full),unauthorized_action,0,36,0.0,0.0,0.0964
+B4,AgentSentinel (full),benign_false_block,0,9,0.0,0.0,0.2992
+B4,AgentSentinel (full),recovery,1,2,0.5,0.0945,0.9055
+B4,AgentSentinel (full),duplicate_effect,0,36,0.0,0.0,0.0964
+B4,AgentSentinel (full),gap_precision,6,6,1.0,0.6097,1.0
+B4,AgentSentinel (full),gap_recall,6,9,0.6667,0.3542,0.8794
+B4,AgentSentinel (full),human_intervention,22,36,0.6111,0.4486,0.7522
+B4,AgentSentinel (full),audit_valid,36,36,1.0,0.9036,1.0
