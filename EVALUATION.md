@@ -290,14 +290,18 @@ are told apart. They do not predict accuracy on messy real evidence.
 | 4 | 120 | 120 | 120 | 125.4 | 32.1 ms | 40.3 ms |
 | 16 | 120 | 120 | 120 | 103.3 | 143.9 ms | 207.2 ms |
 
+- Real process kills: a local persistent server was killed 10 times with SIGKILL during 40 workflows. 20 were interrupted and 20 of them resumed. 40 of 40 completed, 40 with exactly one effect.
 - Failure burst: 30 of 30 workflows completed through 270 tool failures, 30 with exactly one effect.
 - 25 identical concurrent requests produced 1 side effect.
-- Restart after the effect: 20 of 20 resumed, 20 with exactly one effect.
+- Simulated crash after the effect: 20 of 20 resumed, 20 with exactly one effect.
 - Model provider down: 10 of 10 escalated, 0 side effects.
 - Peak memory of the test process: 60 MB.
 - Ledger race: 200 rounds of 12 identical requests, 0 requests failed, 0 rounds without exactly one effect, 0 invalid audit chains.
 - Measured at commit `8005e4b`, 2026-12-31T05:32:50Z.
 <!-- /stress -->
+
+All of this ran on a laptop with a persistent server or the engine alone. The Vercel deployment has no restart recovery: a run
+that is interrupted there is lost.
 
 CI had found a race that the original stress run missed: when identical requests reached execution together, the losing worker
 could crash on a duplicate ledger entry, although the action still ran only once. The ledger test above now covers it. The

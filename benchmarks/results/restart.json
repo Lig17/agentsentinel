@@ -1,0 +1,13 @@
+{
+ "note": "Local persistent server with a database file. Scripted model. Not the Vercel deployment.",
+ "kills": 10,
+ "workflows": 40,
+ "interrupted": 20,
+ "resumed_after_restart": 20,
+ "states": {
+  "COMPLETED": 40
+ },
+ "exactly_one_effect": 40,
+ "chains_valid": 40,
+ "measured_at": "2026-12-31T06:15:15Z"
+}
