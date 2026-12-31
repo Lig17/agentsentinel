@@ -151,6 +151,34 @@ class TestRecovery:
         assert actions(store) == ["rollback_deployment"]
         assert all(e.state is State.COMPLETED for e in engines)
 
+    def test_ledger_is_read_inside_the_write_transaction(self, store, monkeypatch):
+        """Reading it earlier lets two workers both see an empty ledger; the second then fails on its insert."""
+        depths, read = [], store.one
+        monkeypatch.setattr(store, "one", lambda sql, *a: (
+            depths.append(store._depth) if "FROM idempotency" in sql else None, read(sql, *a))[1])
+        assert make(store).run() is State.COMPLETED
+        assert depths and min(depths) > 0
+
+    def test_another_workflows_ledger_entry_does_not_replace_a_grant(self, store, monkeypatch):
+        eng, perform, refused = make(store), Engine._perform, []
+
+        def rival_first(self, action, resumed=False):
+            if not refused:
+                with store.tx() as c:
+                    c.execute("INSERT INTO idempotency VALUES(?,?,?,?,?,?)",
+                              (action.idempotency_key, action.action_hash(), "someone-else", "IN_FLIGHT", None, 0.0))
+                    c.execute("UPDATE grants SET status='REJECTED' WHERE id=?", (self.ctx["grant_id"],))
+            try:
+                return perform(self, action, resumed)
+            except grants.GrantError as e:
+                refused.append(str(e))
+                assert actions(store) == []
+                raise
+
+        monkeypatch.setattr(Engine, "_perform", rival_first)
+        assert eng.run() is State.COMPLETED
+        assert refused == ["authorization is rejected"] and actions(store) == ["rollback_deployment"]
+
     def test_stale_evidence_is_rejected(self, store):
         change = {"service": "catalog-api", "fields": {"status": "healthy", "fault": "none", "version": "5.1.1"}}
         assert make(store, faults={"concurrent_change": change}).run() is State.COMPLETED

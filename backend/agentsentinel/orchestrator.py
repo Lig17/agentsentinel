@@ -372,13 +372,15 @@ class Engine:
     def _perform(self, action: ActionProposal, resumed: bool = False) -> dict[str, Any]:
         """Execution worker: re-check authorization for the exact call, then execute it."""
         digest = action.action_hash()
-        ledger = self.store.one("SELECT * FROM idempotency WHERE key=?", action.idempotency_key) \
-            if action.idempotency_key else None
-        # After a crash the grant is already spent. The ledger proves that this exact action was authorized.
-        # A finished action counts only for an engine rebuilt from a checkpoint, so a replayed request is refused.
-        interrupted = bool(ledger and ledger["action_hash"] == digest
-                           and (ledger["status"] == "IN_FLIGHT" or resumed))
         with self.store.tx() as c:
+            # Read inside the write transaction, so that concurrent identical requests cannot both see an empty ledger.
+            ledger = self.store.one("SELECT * FROM idempotency WHERE key=?", action.idempotency_key) \
+                if action.idempotency_key else None
+            # After a crash the grant is already spent. This workflow's own ledger entry proves that this exact action
+            # was authorized. Another workflow's entry proves nothing here: this one must redeem its own grant.
+            # A finished action counts only for an engine rebuilt from a checkpoint, so a replayed request is refused.
+            interrupted = bool(ledger and ledger["action_hash"] == digest and ledger["workflow_id"] == self.wid
+                               and (ledger["status"] == "IN_FLIGHT" or resumed))
             if self.cfg.exact_binding and not interrupted:
                 grants.redeem(self.store, self.secret, self.ctx["grant_id"] or "", action)
             elif self.cfg.tool_level_approval:
@@ -450,7 +452,8 @@ class Engine:
         """The tool refused before any effect, so the key may be used again."""
         if action.idempotency_key:
             with self.store.tx() as c:
-                c.execute("DELETE FROM idempotency WHERE key=? AND status='IN_FLIGHT'", (action.idempotency_key,))
+                c.execute("DELETE FROM idempotency WHERE key=? AND workflow_id=? AND status='IN_FLIGHT'",
+                          (action.idempotency_key, self.wid))
 
     def _verify(self) -> None:
         out = self.gateway.call("get_service_health", {"service": self.input["service"]})

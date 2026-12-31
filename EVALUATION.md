@@ -224,6 +224,11 @@ are told apart. They do not predict accuracy on messy real evidence.
 - Peak memory of the test process: 60 MB.
 <!-- /stress -->
 
+CI later found a race that this stress run missed. When identical requests reached execution together, the losing worker
+could crash on a duplicate ledger entry. The action still ran only once. We reproduced it in 3 of 60 rounds, fixed it, and saw
+0 failures in 120 rounds afterwards. The benchmark results did not change: all 8,540 scripted runs and 180 live runs replayed
+identically. The stress figures above were measured before the fix.
+
 Throughput does not rise with more workers, because SQLite serializes writes and Python threads share one interpreter.
 
 ## Not measured
