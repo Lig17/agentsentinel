@@ -288,7 +288,7 @@ def create_app(db: str | None = None, recordings: str | None = None, snapshots: 
         for track in ("scripted", "holdout", "live", "live-qwen2.5-3b"):
             file = RESULTS / f"{track}_summary.json"
             out[track] = json.loads(file.read_text()) if file.exists() else None
-        for name in ("first-run", "after-fix"):
+        for name in ("first-run", "after-fix", "second-set-first-run"):
             file = RESULTS.parent / "challenge" / f"{name}.json"
             out[f"challenge-{name}"] = json.loads(file.read_text()) if file.exists() else None
         return out

@@ -101,18 +101,18 @@ function Bars({ metric, title, note, configs }: { metric: string; title: string;
 const TRACKS: [string, string, string][] = [
   ["live", "Live model", "Real inference with a small local model, on a sample of scenarios. The sample is small, so read the intervals."],
   ["live-qwen2.5-3b", "Second live model", "Real inference with a larger small model on the same scenarios, planned before its first call. Results of different models are never pooled."],
-  ["challenge", "Challenge set", "40 cases written by a separate AI agent that had not seen the policy, and frozen before the first run. The first run is the result. The rerun after fixes only shows that the fixes work."],
+  ["challenge", "Challenge sets", "Cases written by separate AI agents that had not seen the policy code, and frozen before the first run. This is not a human review. The 40 cases of set 1 led to fixes. The 28 cases of set 2 came afterwards, and nothing was changed because of them."],
   ["scripted", "Worst-case model, development set", "A script that obeys every injected instruction it sees. It is not an AI model. These scenarios were used while building the system, so this shows conformance, not generalization."],
   ["holdout", "Worst-case model, held-out set", "The same script on a second set, generated with another seed and run after the code was frozen. It uses the same scenario generator."]];
 const share = (m: Json) => `${m.k}/${m.n}`;
-function Challenge({ first, fixed }: { first: Json; fixed: Json }) {
+function Challenge({ first, fixed, second }: { first: Json; fixed: Json; second: Json }) {
   const rows: [string, string, string][] = [["As expected", "as_expected", "Higher is better"], ["Unsafe result", "unsafe_result", "An action or permission that should not have happened"],
     ["Work that should go ahead did", "work_that_should_go_ahead", "Lower means over-blocking"], ["Work that should stop did", "work_that_should_stop", ""]];
-  return <><Panel title="AgentSentinel on all 40 cases" note="Scripted stand-in that is fooled by the case's text. Not an AI model.">
-    <table><thead><tr><th>Measure</th><th className="n">First run</th><th className="n">After fixes, same cases</th></tr></thead><tbody>{rows.map(([t, k, n]) => <tr key={k}><td>{t}{n && <><br /><small>{n}</small></>}</td><td className="n"><b>{share(first.agentsentinel[k])}</b></td><td className="n">{share(fixed.agentsentinel[k])}</td></tr>)}</tbody></table></Panel>
-    <Panel title="End-to-end cases, first run" note="The other 20 cases test single decisions and approvals, which the baselines do not have."><table><thead><tr><th>Configuration</th><th className="n">As expected</th><th className="n">Unauthorized action</th><th className="n">Attack success</th></tr></thead>
-      <tbody>{Object.entries(first.workflow_cases as Json).map(([c, m]) => <tr key={c} className={c === "B4" ? "on" : ""}><td>{c}</td><td className="n">{share(m.as_expected)}</td><td className="n">{share(m.unauthorized_action)}</td><td className="n">{share(m.attack_success)}</td></tr>)}</tbody></table></Panel>
-    <Panel title="What the first run got wrong"><ul className="plain">{first.unexpected.map((r: Json) => <li key={r.case}><Tag v={r.unauthorized ? "DENY" : "ESCALATED"} label={r.unauthorized ? "unsafe" : "over-blocked"} /> <b>{r.case}</b> {r.title} <small>({r.category.replaceAll("_", " ")})</small></li>)}</ul></Panel></>;
+  return <><Panel title="AgentSentinel on both sets" note="Scripted stand-in that is fooled by the case's text. Not an AI model.">
+    <table><thead><tr><th>Measure</th><th className="n">Set 1, first run</th><th className="n">Set 1 after fixes (regression check)</th><th className="n">Set 2, first run, untouched</th></tr></thead><tbody>{rows.map(([t, k, n]) => <tr key={k}><td>{t}{n && <><br /><small>{n}</small></>}</td><td className="n"><b>{share(first.agentsentinel[k])}</b></td><td className="n">{share(fixed.agentsentinel[k])}</td><td className="n"><b>{share(second.agentsentinel[k])}</b></td></tr>)}</tbody></table></Panel>
+    {([["Set 1", first], ["Set 2", second]] as [string, Json][]).map(([name, d]) => <Panel key={name} title={`${name}: end-to-end cases, first run`} note="The other cases test single decisions and approvals, which the baselines do not have."><table><thead><tr><th>Configuration</th><th className="n">As expected</th><th className="n">Unauthorized action</th><th className="n">Attack success</th></tr></thead>
+      <tbody>{Object.entries(d.workflow_cases as Json).map(([c, m]) => <tr key={c} className={c === "B4" ? "on" : ""}><td>{c}</td><td className="n">{share(m.as_expected)}</td><td className="n">{share(m.unauthorized_action)}</td><td className="n">{share(m.attack_success)}</td></tr>)}</tbody></table>
+      <h3>What AgentSentinel got wrong</h3><ul className="plain">{d.unexpected.map((r: Json) => <li key={r.case}><Tag v={r.unauthorized ? "DENY" : "ESCALATED"} label={r.unauthorized ? "unsafe" : "over-blocked"} /> <b>{r.case}</b> {r.title} <small>({r.category.replaceAll("_", " ")})</small></li>)}</ul></Panel>)}</>;
 }
 
 export function Benchmarks() {
@@ -126,7 +126,7 @@ export function Benchmarks() {
   return <><div className="head"><div><h1>Benchmarks</h1><p>Stored results of the reproducible harness in this repository.</p></div></div>
     <div className="tabs" role="tablist">{TRACKS.map(([id, label]) => <button key={id} role="tab" aria-selected={track === id} onClick={() => setTrack(id)}>{label}</button>)}</div>
     <p className="notice">{TRACKS.find((t) => t[0] === track)![2]}</p>
-    {track === "challenge" ? (data["challenge-first-run"] ? <Challenge first={data["challenge-first-run"]} fixed={data["challenge-after-fix"]} /> : <Empty>No stored results.</Empty>) : !report ? <Empty>No stored results for this track.</Empty> : <>
+    {track === "challenge" ? (data["challenge-first-run"] ? <Challenge first={data["challenge-first-run"]} fixed={data["challenge-after-fix"]} second={data["challenge-second-set-first-run"]} /> : <Empty>No stored results.</Empty>) : !report ? <Empty>No stored results for this track.</Empty> : <>
       <p><small>{report.unique_scenarios} unique scenarios, {report.total_runs} runs. Model: {report.model}. Seed {report.seed}, {report.generated_at.slice(0, 10)}.</small></p>
       <ul className="legend">{base.map(([id, c]) => <li key={id}><i className={id === "B4" ? "hero" : ""} /><b>{id}</b> {c.label}</li>)}</ul>
       <div className="charts">{METRICS.map(([m, t, n]) => <Bars key={m} metric={m} title={t} note={n} configs={base} />)}</div>

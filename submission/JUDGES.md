@@ -9,7 +9,7 @@ No account, key or installation is needed. About two minutes.
    On the right, the same proposal is blocked, the reason is shown, and the real fix goes through.
 3. **Run the fault scenario.** Tools fail, a reply is lost and the worker crashes. The restart happens once.
 4. **Verify the log, then an edited copy.** The stored log is valid, and the edited copy is detected.
-5. **Open the benchmarks.** Read the "Challenge set" tab too. It shows what the first run got wrong.
+5. **Open the benchmarks.** Read the "Challenge sets" tab too. It shows what the first run got wrong.
 
 To go further: *Open this run* shows the evidence, each policy rule and the audit log. *Try your own attack* accepts your own
 text, or a real public GitHub issue. Choose the scripted model there, because a replay has no answers for new text.

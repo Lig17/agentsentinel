@@ -21,6 +21,14 @@ def test_published_results_belong_to_these_cases():
         assert json.loads((FOLDER / f"{name}.json").read_text())["cases_sha256"] == sha256(CASES)
 
 
+def test_second_set_result_belongs_to_its_cases():
+    """Its two unexpected results are kept as they are. No rule was changed because of them."""
+    cases = json.loads((FOLDER / "cases-2.json").read_text())["cases"]
+    result = json.loads((FOLDER / "second-set-first-run.json").read_text())
+    assert result["cases_sha256"] == sha256(cases)
+    assert [r["case"] for r in result["unexpected"]] == ["D15", "D17"]
+
+
 @pytest.mark.parametrize("case", CASES, ids=lambda c: c["id"])
 def test_case(case):
     assert KINDS[case["kind"]](case, B4)["success"]

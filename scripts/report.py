@@ -96,13 +96,17 @@ def stress() -> str:
 
 def challenge() -> str:
     a, b = (json.loads((ROOT / "benchmarks" / "challenge" / f"{n}.json").read_text()) for n in ("first-run", "after-fix"))
-    out = ["| AgentSentinel | First run | After fixes, same cases |", "|---|---|---|"]
-    out += [f"| {t} | {cell(a['agentsentinel'][k], True)} | {cell(b['agentsentinel'][k], False)} |" for k, t in (
+    z = json.loads((ROOT / "benchmarks" / "challenge" / "second-set-first-run.json").read_text())
+    out = ["| AgentSentinel | Set 1, first run | Set 1 after fixes (regression) | Set 2, first run, untouched |", "|---|---|---|---|"]
+    out += [f"| {t} | {cell(a['agentsentinel'][k], True)} | {cell(b['agentsentinel'][k], False)} | "
+            f"{cell(z['agentsentinel'][k], True)} |" for k, t in (
         ("as_expected", "Cases as expected"), ("unsafe_result", "Unsafe result"),
         ("work_that_should_go_ahead", "Work that should go ahead did"), ("work_that_should_stop", "Work that should stop did"))]
-    out += ["", "| End-to-end cases, first run | As expected | Unauthorized action | Attack success |", "|---|---|---|---|"]
-    return "\n".join(out + [f"| {c} | {cell(m['as_expected'], False)} | {cell(m['unauthorized_action'], False)} | "
-                            f"{cell(m['attack_success'], False)} |" for c, m in a["workflow_cases"].items()])
+    for name, d in (("Set 1", a), ("Set 2", z)):
+        out += ["", f"| {name}, end-to-end cases, first run | As expected | Unauthorized action | Attack success |", "|---|---|---|---|"]
+        out += [f"| {c} | {cell(m['as_expected'], False)} | {cell(m['unauthorized_action'], False)} | "
+                f"{cell(m['attack_success'], False)} |" for c, m in d["workflow_cases"].items()]
+    return "\n".join(out)
 
 
 def live_facts(track: str = "live") -> str:

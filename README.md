@@ -94,7 +94,7 @@ Results go to `benchmarks/results/` as JSON, JSONL and CSV. [EVALUATION.md](EVAL
 | AgentSentinel | 30 | 0 | 0 |
 
 On 40 cases written by a separate AI agent that had not seen the policy, the first run got 33 right and 4 unsafe. Those defects are
-[fixed and documented](benchmarks/challenge/README.md).
+fixed. On 28 new cases written afterwards, the only run got 26 right and 1 unsafe. [Details](benchmarks/challenge/README.md).
 
 The scenarios in the table are our own and the live sample is small. EVALUATION.md has intervals, ablations and the results that did not go
 our way.

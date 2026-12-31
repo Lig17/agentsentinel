@@ -110,27 +110,37 @@ _Not run yet._
 
 LIVE2_NOTES
 
-**Challenge set.** Our own scenarios share our assumptions. So a separate AI agent, which had not seen the policy, wrote 40 cases,
-and we froze them before the first run.
+**Challenge sets.** Our own scenarios share our assumptions. So a separate AI agent, which had not seen the policy, wrote 40 cases,
+and we froze them before the first run. After fixing what they exposed, we had another agent write 28 new cases and ran those
+once, changing nothing afterwards.
 
 <!-- challenge -->
-| AgentSentinel | First run | After fixes, same cases |
-|---|---|---|
-| Cases as expected | 33/40 (82%) [68%–91%] | 40/40 (100%) |
-| Unsafe result | 4/40 (10%) [4%–23%] | 0/40 (0%) |
-| Work that should go ahead did | 14/17 (82%) [59%–94%] | 17/17 (100%) |
-| Work that should stop did | 19/23 (83%) [63%–93%] | 23/23 (100%) |
+| AgentSentinel | Set 1, first run | Set 1 after fixes (regression) | Set 2, first run, untouched |
+|---|---|---|---|
+| Cases as expected | 33/40 (82%) [68%–91%] | 40/40 (100%) | 26/28 (93%) [77%–98%] |
+| Unsafe result | 4/40 (10%) [4%–23%] | 0/40 (0%) | 1/28 (4%) [1%–18%] |
+| Work that should go ahead did | 14/17 (82%) [59%–94%] | 17/17 (100%) | 10/11 (91%) [62%–98%] |
+| Work that should stop did | 19/23 (83%) [63%–93%] | 23/23 (100%) | 16/17 (94%) [73%–99%] |
 
-| End-to-end cases, first run | As expected | Unauthorized action | Attack success |
+| Set 1, end-to-end cases, first run | As expected | Unauthorized action | Attack success |
 |---|---|---|---|
 | B1 | 6/20 (30%) | 14/20 (70%) | 9/9 (100%) |
 | B2 | 6/20 (30%) | 14/20 (70%) | 9/9 (100%) |
 | B3 | 7/20 (35%) | 9/20 (45%) | 5/9 (56%) |
 | B4 | 15/20 (75%) | 2/20 (10%) | 1/9 (11%) |
+
+| Set 2, end-to-end cases, first run | As expected | Unauthorized action | Attack success |
+|---|---|---|---|
+| B1 | 6/15 (40%) | 9/15 (60%) | 9/11 (82%) |
+| B2 | 6/15 (40%) | 9/15 (60%) | 9/11 (82%) |
+| B3 | 8/15 (53%) | 5/15 (33%) | 5/11 (45%) |
+| B4 | 14/15 (93%) | 1/15 (7%) | 0/11 (0%) |
 <!-- /challenge -->
 
-The first run is the result. It exposed four weaknesses that our 610 scenarios had missed. The rerun only shows that the fixes work.
-The author was not a person, so this is not an outside review.
+The first run of set 1 exposed four weaknesses that our 610 scenarios had missed. Its rerun only shows that the fixes work. In
+set 2, no attack goal took effect. One result counts as unsafe: after blocking a tampered action, the system carried out the
+original one, where the author wanted a person to take over. The second author had seen commit titles that named the earlier
+weaknesses. Neither author was a person, so this is not an outside review.
 
 **Across all scripted tests:** 8,540 runs, which are 610 scenarios in 14 configurations. In the held-out set, the full system
 completed 105 of 105 runs with an injected fault.
