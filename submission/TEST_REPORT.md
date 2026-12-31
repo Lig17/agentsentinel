@@ -1,7 +1,7 @@
 # Test report for v1.1.0
 
-Run on 31 December 2026 against commit `bcf61c5ef4d6664a6d7e152e4a003dc3e2245516`. Only documents changed between that commit and the
-release. Checks of the final public deployment need the release to exist first, so their results are in the GitHub release notes.
+Run on 31 December 2026 against commit `bcf61c5ef4d6664a6d7e152e4a003dc3e2245516`. After that commit, only documents changed, and
+`vercel.json`, where deployments triggered by a Git push were turned off. Checks of the final public deployment need the release to exist first, so their results are in the GitHub release notes.
 
 Machine: laptop with 12 threads and 7 GB of memory, no GPU. Python 3.12.
 
