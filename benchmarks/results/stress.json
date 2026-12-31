@@ -7,9 +7,9 @@
    "completed": 120,
    "exactly_one_effect": 120,
    "chains_valid": 120,
-   "workflows_per_second": 34.3,
-   "median_ms": 25.4,
-   "p95_ms": 52.9
+   "workflows_per_second": 160.4,
+   "median_ms": 5.5,
+   "p95_ms": 11.1
   },
   {
    "workers": 4,
@@ -17,9 +17,9 @@
    "completed": 120,
    "exactly_one_effect": 120,
    "chains_valid": 120,
-   "workflows_per_second": 25.5,
-   "median_ms": 154.1,
-   "p95_ms": 200.7
+   "workflows_per_second": 125.4,
+   "median_ms": 32.1,
+   "p95_ms": 40.3
   },
   {
    "workers": 16,
@@ -27,9 +27,9 @@
    "completed": 120,
    "exactly_one_effect": 120,
    "chains_valid": 120,
-   "workflows_per_second": 25.1,
-   "median_ms": 624.6,
-   "p95_ms": 809.6
+   "workflows_per_second": 103.3,
+   "median_ms": 143.9,
+   "p95_ms": 207.2
   }
  ],
  "tool_failure_burst": {
@@ -54,6 +54,19 @@
   "side_effects": 0
  },
  "peak_memory_mb": 60,
+ "ledger_race": {
+  "rounds": 200,
+  "identical_requests_per_round": 12,
+  "requests_not_completed": 0,
+  "their_states": [],
+  "rounds_without_exactly_one_effect": 0,
+  "invalid_audit_chains": 0,
+  "elapsed_s": 57.3
+ },
+ "peak_memory_with_race_test_mb": 62,
+ "commit": "8005e4b",
+ "measured_at": "2026-12-31T05:32:50Z",
+ "load_average_at_start": 2.02,
  "cpu_count": 12,
- "elapsed_s": 25.9
+ "elapsed_s": 69.3
 }

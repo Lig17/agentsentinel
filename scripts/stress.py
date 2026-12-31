@@ -1,6 +1,6 @@
 """Stress test against a file-backed database. Writes benchmarks/results/stress.json.
 
-Usage: PYTHONPATH=backend python scripts/stress.py
+Usage: PYTHONPATH=backend python scripts/stress.py [ledger rounds, default 200]
 """
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ import json
 import os
 import resource
 import statistics
+import subprocess
+import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -82,6 +84,31 @@ def repeated(folder: str, copies: int = 25) -> dict:
             "side_effects": effects(store, "same")}
 
 
+def ledger_race(folder: str, rounds: int, copies: int = 12) -> dict:
+    """The race that CI found: identical requests that reach execution together. A fresh database each round."""
+    bad: list[str] = []
+    invalid = duplicates = 0
+    started = time.perf_counter()
+    for n in range(rounds):
+        store = Store(f"{folder}/race{n}.db")
+        engines = [build(store, "same", n, seed=i == 0) for i in range(copies)]
+
+        def one(e: Engine) -> str:
+            try:
+                return e.run().value
+            except Exception as error:  # noqa: BLE001 - a crashed worker is the defect being looked for
+                return type(error).__name__
+        with ThreadPoolExecutor(copies) as pool:
+            states = list(pool.map(one, engines))
+        bad += [s for s in states if s != State.COMPLETED.value]
+        duplicates += effects(store, "same") != 1
+        invalid += sum(not audit.verify_chain(audit.events(store, e.wid))["valid"] for e in engines)
+        store.close()
+    return {"rounds": rounds, "identical_requests_per_round": copies, "requests_not_completed": len(bad),
+            "their_states": sorted(set(bad)), "rounds_without_exactly_one_effect": duplicates,
+            "invalid_audit_chains": invalid, "elapsed_s": round(time.perf_counter() - started, 1)}
+
+
 def restarts(folder: str, total: int = 20) -> dict:
     path = f"{folder}/restart.db"
     store = Store(path)
@@ -115,14 +142,19 @@ def provider_down(folder: str, total: int = 10) -> dict:
 
 
 def main() -> None:
-    started = time.perf_counter()
+    started, load = time.perf_counter(), round(os.getloadavg()[0], 2)
     with tempfile.TemporaryDirectory() as folder:
         out = {"note": "Engine and SQLite only. The model is a script that answers instantly, so throughput here says "
                        "nothing about model throughput. Measured on a shared laptop.",
                "concurrency": [concurrency(folder, w) for w in (1, 4, 16)], "tool_failure_burst": burst(folder),
                "repeated_requests": repeated(folder), "restart": restarts(folder),
                "model_provider_down": provider_down(folder)}
-    out["peak_memory_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)
+        out["peak_memory_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)
+        out["ledger_race"] = ledger_race(folder, int(sys.argv[1]) if len(sys.argv) > 1 else 200)
+    out["peak_memory_with_race_test_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)
+    out["commit"] = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+    out["measured_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    out["load_average_at_start"] = load
     out["cpu_count"] = os.cpu_count()
     out["elapsed_s"] = round(time.perf_counter() - started, 1)
     path = Path(__file__).resolve().parents[1] / "benchmarks" / "results" / "stress.json"

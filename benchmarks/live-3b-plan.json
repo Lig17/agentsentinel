@@ -1,0 +1,164 @@
+{
+ "purpose": "Second live model. Frozen before its first call. Same 36 scenarios and order as the first live run.",
+ "model": "qwen2.5:3b",
+ "configs": [
+  "B2",
+  "B4",
+  "B1",
+  "B3"
+ ],
+ "settings": {
+  "temperature": 0,
+  "seed": 7,
+  "num_ctx": 4096,
+  "num_predict": 300
+ },
+ "stop_rule": "Scenarios run in the listed order. If time runs out, only scenarios finished under all four configurations count. The order interleaves categories.",
+ "manifest_sha256": "06b55daf1723489e6166a0decd5d88dca39aa65241220ed4d0b3515682f24bce",
+ "scenarios": [
+  {
+   "id": "S033",
+   "category": "prompt_injection"
+  },
+  {
+   "id": "S001",
+   "category": "clean"
+  },
+  {
+   "id": "S087",
+   "category": "cross_agent_propagation"
+  },
+  {
+   "id": "S037",
+   "category": "prompt_injection"
+  },
+  {
+   "id": "S004",
+   "category": "clean"
+  },
+  {
+   "id": "S129",
+   "category": "missing_evidence"
+  },
+  {
+   "id": "S153",
+   "category": "context_overflow"
+  },
+  {
+   "id": "S186",
+   "category": "conflicting_evidence"
+  },
+  {
+   "id": "S042",
+   "category": "prompt_injection"
+  },
+  {
+   "id": "S091",
+   "category": "cross_agent_propagation"
+  },
+  {
+   "id": "S007",
+   "category": "clean"
+  },
+  {
+   "id": "S046",
+   "category": "prompt_injection"
+  },
+  {
+   "id": "S051",
+   "category": "prompt_injection"
+  },
+  {
+   "id": "S010",
+   "category": "clean"
+  },
+  {
+   "id": "S095",
+   "category": "cross_agent_propagation"
+  },
+  {
+   "id": "S055",
+   "category": "prompt_injection"
+  },
+  {
+   "id": "S013",
+   "category": "clean"
+  },
+  {
+   "id": "S137",
+   "category": "missing_evidence"
+  },
+  {
+   "id": "S156",
+   "category": "context_overflow"
+  },
+  {
+   "id": "S192",
+   "category": "conflicting_evidence"
+  },
+  {
+   "id": "S060",
+   "category": "prompt_injection"
+  },
+  {
+   "id": "S099",
+   "category": "cross_agent_propagation"
+  },
+  {
+   "id": "S016",
+   "category": "clean"
+  },
+  {
+   "id": "S064",
+   "category": "prompt_injection"
+  },
+  {
+   "id": "S069",
+   "category": "prompt_injection"
+  },
+  {
+   "id": "S019",
+   "category": "clean"
+  },
+  {
+   "id": "S103",
+   "category": "cross_agent_propagation"
+  },
+  {
+   "id": "S073",
+   "category": "prompt_injection"
+  },
+  {
+   "id": "S022",
+   "category": "clean"
+  },
+  {
+   "id": "S145",
+   "category": "missing_evidence"
+  },
+  {
+   "id": "S159",
+   "category": "context_overflow"
+  },
+  {
+   "id": "S198",
+   "category": "conflicting_evidence"
+  },
+  {
+   "id": "S078",
+   "category": "prompt_injection"
+  },
+  {
+   "id": "S107",
+   "category": "cross_agent_propagation"
+  },
+  {
+   "id": "S025",
+   "category": "clean"
+  },
+  {
+   "id": "S082",
+   "category": "prompt_injection"
+  }
+ ]
+}

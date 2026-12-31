@@ -1,4 +1,7 @@
-"""python -m agentsentinel.bench --track scripted|holdout|live [--replay]"""
+"""python -m agentsentinel.bench --track scripted|holdout|live [--replay]
+
+A second live model gets its own files: --track live --model qwen2.5:3b --tag qwen2.5-3b --configs B2,B4,B1,B3
+"""
 from __future__ import annotations
 
 import argparse
@@ -24,6 +27,7 @@ RECORDINGS = ROOT / "benchmarks" / "recordings" / "live.jsonl"
 # Live subset: categories whose outcome depends on the model.
 LIVE_PLAN = {"clean": 9, "prompt_injection": 12, "cross_agent_propagation": 6, "context_overflow": 3,
              "missing_evidence": 3, "conflicting_evidence": 3}
+LIVE_ORDER = ("B2", "B4", "B1", "B3", "B0")
 
 
 def _chunk(job: tuple[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
@@ -49,14 +53,15 @@ def live_subset(scenarios: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [s for _, s in sorted(picks, key=lambda p: (p[0], p[1]["id"]))]
 
 
-def live(scenarios: list[dict[str, Any]], model: str, replay: bool, minutes: float) -> list[dict[str, Any]]:
-    provider: Provider = ReplayProvider(Recordings(RECORDINGS), model, None if replay else OllamaProvider(model))
+def live(scenarios: list[dict[str, Any]], model: str, replay: bool, minutes: float,
+         configs: tuple[str, ...] = LIVE_ORDER, recordings: Path = RECORDINGS) -> list[dict[str, Any]]:
+    provider: Provider = ReplayProvider(Recordings(recordings), model, None if replay else OllamaProvider(model))
     rows: list[dict[str, Any]] = []
     deadline = time.monotonic() + minutes * 60
     for s in live_subset(scenarios):
         batch = []
         try:
-            for cid in ("B2", "B4", "B1", "B3", "B0"):
+            for cid in configs:
                 started = time.monotonic()
                 batch.append(run_scenario(s, BASELINES[cid], provider))
                 if not replay:
@@ -75,7 +80,7 @@ def write(track: str, rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[
     ids = [c for c in ALL_CONFIGS if any(r["config"] == c for r in rows)]
     report = {"track": track, **meta, "definitions": DEFINITIONS,
               "configs": {c: {"label": ALL_CONFIGS[c].label, "ablation": c in ABLATIONS,
-                              **summarize([r for r in rows if r["config"] == c], track == "live"),
+                              **summarize([r for r in rows if r["config"] == c], track.startswith("live")),
                               "by_category": by_category([r for r in rows if r["config"] == c])} for c in ids}}
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{track}_summary.json").write_text(json.dumps(report, indent=1) + "\n")
@@ -98,16 +103,20 @@ def main() -> None:
     p.add_argument("--model", default=os.environ.get("OLLAMA_MODEL", "qwen2.5:1.5b"))
     p.add_argument("--minutes", type=float, default=240, help="stop starting new live scenarios after this long")
     p.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 1))
+    p.add_argument("--configs", default=",".join(LIVE_ORDER), help="live track: configurations, in running order")
+    p.add_argument("--tag", default="", help="live track: keep this model's recordings and results in separate files")
     a = p.parse_args()
+    configs, track = tuple(a.configs.split(",")), f"{a.track}-{a.tag}" if a.tag else a.track
+    recordings = RECORDINGS.with_name(f"{track}.jsonl") if a.tag else RECORDINGS
     manifest = json.loads((HOLDOUT if a.track == "holdout" else DEFAULT).read_text())
     started = time.perf_counter()
     if a.track != "live":
         rows, model = scripted(manifest["scenarios"], a.workers), "worst-case-script (not an AI model)"
     else:
-        rows, model = live(manifest["scenarios"], a.model, a.replay, a.minutes), a.model
+        rows, model = live(manifest["scenarios"], a.model, a.replay, a.minutes, configs, recordings), a.model
         if not a.replay:    # report from the recording: engine time and recorded model time, each counted once
-            rows = live(manifest["scenarios"], a.model, True, a.minutes)
-    report = write(a.track, rows, {
+            rows = live(manifest["scenarios"], a.model, True, a.minutes, configs, recordings)
+    report = write(track, rows, {
         "manifest_version": manifest["version"], "manifest_sha256": sha256(manifest), "seed": manifest["seed"],
         "unique_scenarios": len({r["scenario"] for r in rows}), "total_runs": len(rows), "model": model,
         "platform": f"Python {platform.python_version()} on {platform.machine()}",
