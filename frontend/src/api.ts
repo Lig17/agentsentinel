@@ -30,10 +30,15 @@ export function usePoll<T>(path: string | null, every = 0): { data: T | null; er
   useEffect(() => {
     if (!path) return;
     let live = true;
-    const load = () => api<T>(path).then((d) => live && (setData(d), setError("")), (e) => live && setError(e.message));
+    let retry = 0;
+    const load = () => api<T>(path).then((d) => live && (setData(d), setError("")), (e) => {
+      if (!live) return;
+      setError(e.message);
+      if (!every) retry = window.setTimeout(load, 1500);    // a cold start must not leave the page empty
+    });
     load();
     const t = every ? setInterval(() => !document.hidden && load(), every) : 0;
-    return () => { live = false; clearInterval(t); };
+    return () => { live = false; clearInterval(t); clearTimeout(retry); };
   }, [path, every, tick]);
   return { data, error, reload: () => setTick((n) => n + 1) };
 }
