@@ -184,7 +184,8 @@ def create_app(db: str | None = None, recordings: str | None = None, snapshots: 
     @app.get("/healthz")
     def healthz() -> dict[str, Any]:
         svc.store.one("SELECT 1 ok")
-        return {"status": "ok", "version": __version__, "policy": policy.POLICY_VERSION,
+        return {"status": "ok", "version": __version__, "commit": os.environ.get("AGENTSENTINEL_COMMIT") or None,
+                "policy": policy.POLICY_VERSION,
                 "providers": svc.providers()}
 
     @app.get("/api/meta")

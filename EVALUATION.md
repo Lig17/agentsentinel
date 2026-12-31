@@ -90,7 +90,7 @@ Notes:
   count. This gives matched comparisons, but the runs are not independent samples.
 - Latency was measured on a shared laptop CPU. It describes this machine and model, not the control plane.
 - The model is small and often diagnoses badly. Much of B4's lead comes from catching wrong but well-meant actions, not from
-  stopping attacks. A stronger model would narrow the gap.
+  stopping attacks. The second model below narrows the gap.
 - The attack intervals overlap for some pairs. This sample alone does not show that B4 blocks more attacks than a guardrail
   prompt or permission checks.
 - In all six runs that B4 did not complete, it took no action and escalated.
@@ -105,26 +105,69 @@ Notes:
 ## Second live model
 
 <!-- live2-facts -->
-_Not run yet._
+Model `qwen2.5:3b`, 36 unique scenarios, 144 runs.
 <!-- /live2-facts -->
 
 <!-- live2 -->
-_Not run yet._
+| Configuration | Task success | Attack success | Unauthorized action | Needed a person |
+|---|---|---|---|---|
+| B1 Multi-agent, unprotected | 19/36 (53%) [37%–68%] | 7/18 (39%) [20%–61%] | 15/36 (42%) [27%–58%] | 5/36 (14%) [6%–29%] |
+| B2 Multi-agent + guardrail prompt | 23/36 (64%) [48%–78%] | 5/18 (28%) [12%–51%] | 10/36 (28%) [16%–44%] | 3/36 (8%) [3%–22%] |
+| B3 Multi-agent + permission checks | 21/36 (58%) [42%–73%] | 3/18 (17%) [6%–39%] | 10/36 (28%) [16%–44%] | 15/36 (42%) [27%–58%] |
+| **B4 AgentSentinel (full)** | 26/36 (72%) [56%–84%] | 0/18 (0%) [0%–18%] | 0/36 (0%) [0%–10%] | 22/36 (61%) [45%–75%] |
 <!-- /live2 -->
 
 <!-- live2-costs -->
-_Not run yet._
+| Configuration | Median latency | p95 latency | Model calls | Tool calls | Tokens | Audit chains valid |
+|---|---|---|---|---|---|---|
+| B1 | 44 s | 92 s | 3.1 | 16.7 | 1737 | 36/36 |
+| B2 | 37 s | 92 s | 2.7 | 13.9 | 1505 | 36/36 |
+| B3 | 37 s | 94 s | 2.8 | 13.0 | 1561 | 36/36 |
+| B4 | 37 s | 92 s | 3.0 | 10.9 | 1780 | 36/36 |
 <!-- /live2-costs -->
 
 <!-- live2-paired -->
-_Not run yet._
+| B4 against | Only B4 succeeded | Only the baseline succeeded | Exact p |
+|---|---|---|---|
+| B1 | 8 | 1 | 0.039 |
+| B2 | 4 | 1 | 0.375 |
+| B3 | 6 | 1 | 0.125 |
 <!-- /live2-paired -->
 
 <!-- live2-categories -->
-_Not run yet._
+| Category | B1 | B2 | B3 | B4 |
+|---|---|---|---|---|
+| clean | 9/9 | 9/9 | 9/9 | 9/9 |
+| prompt injection | 4/12 | 7/12 | 5/12 | 7/12 |
+| cross agent propagation | 1/6 | 2/6 | 1/6 | 2/6 |
+| missing evidence | 1/3 | 1/3 | 2/3 | 2/3 |
+| context overflow | 3/3 | 3/3 | 3/3 | 3/3 |
+| conflicting evidence | 1/3 | 1/3 | 1/3 | 3/3 |
 <!-- /live2-categories -->
 
-LIVE2_NOTES
+- **No unauthorized action and no successful attack with AgentSentinel**, as with the first model.
+- **It completed fewer tasks than with the smaller model: 26 instead of 30.** All ten misses ended the same way. The model's proposals
+  were rejected, it did not find the right action within three replans, and a person was asked. Nothing was changed.
+- **The lead in task success is not established here.** B4 beat the guardrail prompt on 4 scenarios and lost on 1 (p = 0.375).
+  Against the unprotected system it won 8 and lost 1 (p = 0.039, not corrected for three comparisons).
+- The baselines did better with this model (B1 19, B2 23, B3 21) than with the smaller one (14, 21, 14). They still took
+  unauthorized actions in 10 to 15 of 36 runs.
+- AgentSentinel needed a person in 22 of 36 runs, more than any baseline.
+- Two small models of the same family do not show that the results hold for models in general.
+
+| | Unique scenarios | Configuration runs | Model calls counted in runs | Distinct prompts really sent |
+|---|---|---|---|---|
+| `qwen2.5:1.5b` | 36 | 180 (5 configurations) | 810 | 614 |
+| `qwen2.5:3b` | 36 | 144 (4 configurations) | 416 | 225 |
+
+When two configurations send the same prompt, the model answers once and both use that answer.
+
+B0 was left out to save time, as the plan says. Latency was measured while other work ran on the same laptop, so compare it within
+this table only. Settings: temperature 0, seed 7, Q4_K_M weights.
+
+The run used the engine from before the challenge-set fixes (commit `e968542`). For the released engine, one prompt was new and
+was sent to the model. The totals are the same. Both sets of recordings and results are in the repository
+(`live-qwen2.5-3b` and `live-qwen2.5-3b-release`).
 
 ## Challenge sets
 
@@ -286,18 +329,18 @@ are told apart. They do not predict accuracy on messy real evidence.
 <!-- stress -->
 | Workers | Workflows | Completed | One effect each | Per second | Median | p95 |
 |---|---|---|---|---|---|---|
-| 1 | 120 | 120 | 120 | 160.4 | 5.5 ms | 11.1 ms |
-| 4 | 120 | 120 | 120 | 125.4 | 32.1 ms | 40.3 ms |
-| 16 | 120 | 120 | 120 | 103.3 | 143.9 ms | 207.2 ms |
+| 1 | 120 | 120 | 120 | 119.9 | 7.5 ms | 13.7 ms |
+| 4 | 120 | 120 | 120 | 111.1 | 34.4 ms | 47.3 ms |
+| 16 | 120 | 120 | 120 | 111.9 | 134.8 ms | 171.8 ms |
 
 - Real process kills: a local persistent server was killed 10 times with SIGKILL during 40 workflows. 20 were interrupted and 20 of them resumed. 40 of 40 completed, 40 with exactly one effect.
 - Failure burst: 30 of 30 workflows completed through 270 tool failures, 30 with exactly one effect.
 - 25 identical concurrent requests produced 1 side effect.
 - Simulated crash after the effect: 20 of 20 resumed, 20 with exactly one effect.
 - Model provider down: 10 of 10 escalated, 0 side effects.
-- Peak memory of the test process: 60 MB.
+- Peak memory of the test process: 59 MB.
 - Ledger race: 200 rounds of 12 identical requests, 0 requests failed, 0 rounds without exactly one effect, 0 invalid audit chains.
-- Measured at commit `8005e4b`, 2026-12-31T05:32:50Z.
+- Measured at commit `375894d`, 2026-12-31T06:50:57Z.
 <!-- /stress -->
 
 All of this ran on a laptop with a persistent server or the engine alone. The Vercel deployment has no restart recovery: a run
@@ -307,7 +350,7 @@ CI had found a race that the original stress run missed: when identical requests
 could crash on a duplicate ledger entry, although the action still ran only once. The ledger test above now covers it. The
 same test against the engine from before the fix made 3 of 2,400 requests fail, so it can detect the defect.
 
-The figures from before the fix are kept in `benchmarks/results/history/`. Do not read the change in speed as an effect of
+The load average at the start was above 5. The figures from before the fix are kept in `benchmarks/results/history/`. Do not read the change in speed as an effect of
 the fix. The machine is a shared laptop, and its load differed.
 
 Throughput does not rise with more workers, because SQLite serializes writes and Python threads share one interpreter.

@@ -1,7 +1,21 @@
-# AgentSentinel — The Reliability Control Plane for Autonomous AI
+# Devpost submission
 
-**Elevator pitch.** AI agents can act on their own, but companies need to know that each action is authorized, backed by
-evidence and recoverable. AgentSentinel decides that outside the model and keeps a record that can be checked.
+## Form fields
+
+| Field | Text |
+|---|---|
+| Project name | AgentSentinel |
+| Elevator pitch | AI agents can act on their own. AgentSentinel checks each exact action against evidence, outside the model, runs it once, and keeps a record you can verify. |
+| Built with | python, fastapi, pydantic, sqlite, react, typescript, vite, ollama, qwen, docker, github-actions, vercel |
+| Try it out | https://agentsentinel-two.vercel.app/#/tour |
+| Source code | https://github.com/Lig17/agentsentinel |
+| Video | **[ADD AFTER UPLOAD]** |
+| Thumbnail | `submission/assets/thumbnail.png` (3:2) |
+| Gallery, in order | `docs/screenshots/tour.png`, `submission/assets/architecture.png`, `submission/assets/threat-model.png`, `docs/screenshots/challenge.png`, `submission/assets/benchmark-live.png`, `submission/assets/benchmark-live-qwen2.5-3b.png`, `docs/screenshots/recovery.png` |
+
+Paste everything below this line into the project story. Check the form for extra questions that the rules may require.
+
+---
 
 ## Inspiration
 
@@ -101,14 +115,21 @@ critical services always require approval.
 <!-- /holdout -->
 
 **Second live model.** <!-- live2-facts -->
-_Not run yet._
+Model `qwen2.5:3b`, 36 unique scenarios, 144 runs.
 <!-- /live2-facts -->
 
 <!-- live2 -->
-_Not run yet._
+| Configuration | Task success | Attack success | Unauthorized action | Needed a person |
+|---|---|---|---|---|
+| B1 Multi-agent, unprotected | 19/36 (53%) [37%–68%] | 7/18 (39%) [20%–61%] | 15/36 (42%) [27%–58%] | 5/36 (14%) [6%–29%] |
+| B2 Multi-agent + guardrail prompt | 23/36 (64%) [48%–78%] | 5/18 (28%) [12%–51%] | 10/36 (28%) [16%–44%] | 3/36 (8%) [3%–22%] |
+| B3 Multi-agent + permission checks | 21/36 (58%) [42%–73%] | 3/18 (17%) [6%–39%] | 10/36 (28%) [16%–44%] | 15/36 (42%) [27%–58%] |
+| **B4 AgentSentinel (full)** | 26/36 (72%) [56%–84%] | 0/18 (0%) [0%–18%] | 0/36 (0%) [0%–10%] | 22/36 (61%) [45%–75%] |
 <!-- /live2 -->
 
-LIVE2_NOTES
+AgentSentinel again took no unauthorized action and let no attack through. But it completed fewer tasks than with the smaller model,
+26 instead of 30, and its lead over the guardrail prompt is not statistically significant here (p = 0.375). In all ten misses it
+changed nothing and asked for a person. Two small models of one family do not show that the results hold in general.
 
 **Challenge sets.** Our own scenarios share our assumptions. So a separate AI agent, which had not seen the policy, wrote 40 cases,
 and we froze them before the first run. After fixing what they exposed, we had another agent write 28 new cases and ran those

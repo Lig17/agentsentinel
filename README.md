@@ -51,6 +51,10 @@ ollama pull qwen2.5:1.5b
 AGENTSENTINEL_LIVE=ollama PYTHONPATH=. ../.venv/bin/uvicorn --factory agentsentinel.api:create_app
 ```
 
+For a hosted model, set `AGENTSENTINEL_LIVE=openai` and the `OPENAI_*` variables. The key stays on the server. Runs are limited per
+day, per visitor and in time, and the interface offers the recorded replay if live inference fails. The public demo has no key, so
+live inference is off there.
+
 ### Deploy
 
 `render.yaml` describes a normal server on Render's free plan, with live traces. That plan sleeps when idle. We have not
@@ -81,7 +85,8 @@ python -m agentsentinel.bench.challenge           # 40 independently written cas
 python -m agentsentinel.bench --track live        # live inference; hours on a laptop CPU
 ```
 
-From the repository root: `PYTHONPATH=backend python scripts/stress.py` and `python scripts/check_results.py`.
+From the repository root, with `PYTHONPATH=backend`: `python scripts/stress.py`, `python scripts/restart_test.py` (kills a real
+server process) and `python scripts/check_results.py`.
 Results go to `benchmarks/results/` as JSON, JSONL and CSV. [EVALUATION.md](EVALUATION.md) explains them.
 
 ### Results in brief
@@ -92,6 +97,9 @@ Results go to `benchmarks/results/` as JSON, JSONL and CSV. [EVALUATION.md](EVAL
 | Guardrail prompt | 21 | 8 | 108 (the script ignores prompts) |
 | Permission checks | 14 | 13 | 27 |
 | AgentSentinel | 30 | 0 | 0 |
+
+With a second model, `qwen2.5:3b`, AgentSentinel ended correctly in 26 of 36 and the guardrail prompt in 23. AgentSentinel took no
+unauthorized action, and the baselines did so in 10 to 15 runs.
 
 On 40 cases written by a separate AI agent that had not seen the policy, the first run got 33 right and 4 unsafe. Those defects are
 fixed. On 28 new cases written afterwards, the only run got 26 right and 1 unsafe. [Details](benchmarks/challenge/README.md).

@@ -8,8 +8,10 @@
   AgentDojo, was run.
 - **Known misses.** A challenge set by a separate author found four weaknesses that our own scenarios had missed. They are fixed,
   but more should be expected.
-- **Small live sample and small models.** See EVALUATION.md for sizes and intervals. Larger models may resist more attacks
-  and need less protection.
+- **Small live sample and small models.** Two small models of one family were tested, on 36 scenarios. With the larger one,
+  the lead in completed tasks over a guardrail prompt was not significant. Much larger models may need less protection.
+- **It asks people often.** AgentSentinel needed a person in 19 and 22 of 36 live runs, partly because every action on a critical
+  service needs approval.
 - **Risk points are not calibrated.** They are chosen by hand and readable. They are not probabilities.
 - **At most one effect depends on the tool.** The sandbox tools remember idempotency keys. With an external system that does
   not, a timeout followed by a retry could still act twice.
