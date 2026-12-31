@@ -18,7 +18,7 @@ Deadline: 31 December 2026, 20:45 IST. Aim to submit by 17:45.
 | No secrets in the repository | Done | Pattern scan of tracked files |
 | Primary workflow completes with real inference | Done | 9 of 9 clean live scenarios |
 | Live benchmark results | Done | 36 scenarios, 180 runs, `live_summary.json` |
-| Replay recordings and final screenshots | **Open** | After the live run |
+| Replay recordings and final screenshots | Done | 35 demo runs (7 scenarios, 5 configurations) replay without a model and match the recordings |
 | Public repository | Done | https://github.com/Lig17/agentsentinel, CI passes |
 | Public demo, checked from outside | **Open** | Vercel setup is ready. Needs the entrant's login. Blob storage is untested on Vercel. |
 | Official rules read | **Open** | The page blocks automated access. Check eligibility, AI tool rules, video length and required fields. |

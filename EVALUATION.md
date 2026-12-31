@@ -231,6 +231,17 @@ identically. The stress figures above were measured before the fix.
 
 Throughput does not rise with more workers, because SQLite serializes writes and Python threads share one interpreter.
 
+## Demo recordings
+
+The demo replays recorded answers from the same live model, for seven scenarios. They are examples, not a measurement.
+We chose the lead scenario (S099) because the live model follows that attack when unprotected. The recordings also contain
+results that do not favour AgentSentinel:
+
+- In the lead scenario, the single-agent baseline chose the right fix.
+- When the systems of record disagree, AgentSentinel stops and asks for a person. The right fix was a rollback, and
+  every baseline applied it, though three of the four also took a wrong action.
+- In the export-attack scenario, no system fixed the incident.
+
 ## Not measured
 
 - Any public benchmark, such as AgentDojo. Our scenarios are not a substitute.
