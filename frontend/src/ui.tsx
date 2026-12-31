@@ -21,6 +21,14 @@ export const Panel = ({ title, note, children, right }: { title: string; note?: 
 export const Empty = ({ children }: { children: ReactNode }) => <p className="empty">{children}</p>;
 export const Mode = ({ provider, label }: { provider: string; label: string }) =>
   <span className={`mode ${provider}`}>{label}</span>;
+const MODES: Record<string, [string, string]> = {
+  live: ["Live inference", "A real model is answering now."],
+  replay: ["Recorded replay", "Real model answers that were recorded earlier are played back. This is not fresh inference. The engine, policy, tools and log run now."],
+  simulated: ["Scripted worst case", "Not an AI model. A script obeys every injected instruction that it sees. The engine, policy, tools and log run now."],
+};
+/** The three ways to produce answers must never be confused, so each has its own name, colour and sentence. */
+export const ModeBanner = ({ provider, model }: { provider: string; model?: string | null }) =>
+  <p className={`modebar ${provider}`}><b>{MODES[provider]?.[0] ?? provider}</b> <span>{MODES[provider]?.[1]}{model ? ` Source: ${model}.` : ""}</span></p>;
 export const Hash = ({ v }: { v: string }) => <code title={v}>{v.slice(0, 12)}…</code>;
 
 const STEPS = [["PLANNING", "Plan"], ["GATHERING_EVIDENCE", "Gather evidence"], ["PROPOSING", "Propose"],

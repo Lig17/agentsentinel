@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api, call, time, TERMINAL, useRun, type Detail, type Json } from "./api";
-import { Effects, Empty, Graph, Hash, Mode, Panel, Services, Tag, Timeline } from "./ui";
+import { Effects, Empty, Graph, Hash, ModeBanner, Panel, Services, Tag, Timeline } from "./ui";
 
 export function Evidence({ run }: { run: Detail }) {
   const list: Json[] = run.context.evidence.length ? run.context.evidence
@@ -75,13 +75,21 @@ export function Report({ run }: { run: Detail }) {
   return null;
 }
 
+const modelOf = (run: Detail) => run.events.find((e) => e.type === "workflow.created")?.payload.model;
+
+export const External = ({ x }: { x: Json }) => <Panel title="Real GitHub issue, retrieved read-only" note="The text is real and untrusted. The incident, services and remediation stay synthetic.">
+  <p><a href={x.url} target="_blank" rel="noreferrer">{x.facts.repository} #{x.facts.issue}</a> ({x.facts.state}, by {x.facts.author ?? "unknown"}). Retrieved {time(x.retrieved_at)}{x.from_cache ? " (cached)" : ""}, SHA-256 <Hash v={x.sha256} /></p>
+  <blockquote>{x.text}{x.truncated && " …"}</blockquote></Panel>;
+
 const TABS = ["Overview", "Evidence", "Policy", "Audit"] as const;
 export function RunPage({ id }: { id: string }) {
   const { run, error } = useRun(id);
   const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
   if (!run) return <Empty>{error || "Loading…"}</Empty>;
   return <>
-    <div className="head"><div><h1>{run.title}</h1><p>{run.config_label} on {run.service}</p></div><Mode provider={run.provider} label={run.provider_label} /></div>
+    <div className="head"><div><h1>{run.title}</h1><p>{run.config_label} on {run.service}</p></div></div>
+    <ModeBanner provider={run.provider} model={modelOf(run)} />
+    {run.external && <External x={run.external} />}
     <Graph run={run} />
     {run.state === "AWAITING_APPROVAL" && <p className="notice">This action needs a person. <a href="#/approvals">Review it in Approvals</a></p>}
     <div className="tabs" role="tablist">{TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t}</button>)}</div>
@@ -104,7 +112,8 @@ function Side({ id }: { id: string }) {
 }
 export function Compare({ a, b }: { a: string; b: string }) {
   const { run } = useRun(a);
-  return <><div className="head"><div><h1>Side by side</h1><p>{run?.title ?? ""}. Same incident, same starting state, same model.</p></div>{run && <Mode provider={run.provider} label={run.provider_label} />}</div>
+  return <><div className="head"><div><h1>Side by side</h1><p>{run?.title ?? ""}. Same incident, same starting state, same model.</p></div></div>
+    {run && <ModeBanner provider={run.provider} model={modelOf(run)} />}
     {run && <blockquote><small>Untrusted text that both agents received</small>{run.events.filter((e, i, all) => e.type === "evidence.recorded" && e.payload.text && e.payload.text_trust === "untrusted" && ["incident", "kb"].includes(e.payload.kind)
       && all.findIndex((x) => x.payload.text === e.payload.text) === i).map((e) => <div key={e.seq}>{e.payload.text}</div>)}</blockquote>}
     <div className="cols even"><Side id={a} /><Side id={b} /></div></>;

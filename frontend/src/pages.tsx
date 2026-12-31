@@ -17,7 +17,8 @@ export function Command() {
   const tiles: [string, string | number, string?][] = [["Active", c.active], ["Awaiting approval", c.awaiting], ["Completed", c.completed],
     ["Escalated to a person", c.escalated], ["Failed", c.failed], ["Actions blocked", c.blocked_actions], ["Tool failures handled", c.tool_failures],
     ["Median duration", c.median_seconds === null ? "–" : `${c.median_seconds} s`]];
-  return <><div className="head"><div><h1>Command center</h1><p>Counts come from this session's stored execution records.</p></div><a className="button primary" href="#/launch">Start a workflow</a></div>
+  return <><div className="head"><div><h1>Command center</h1><p>Counts come from this session's stored execution records.</p></div><a className="button" href="#/launch">Start a workflow</a></div>
+    <section className="panel hero"><div><h2>New here? See the attack, the block and the recovery in two minutes.</h2><p>The tour runs the main scenario on both agents and explains each result.</p></div><a className="button primary" href="#/tour">Start the guided tour</a></section>
     <dl className="tiles">{tiles.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
     <Panel title="Workflows">{data.workflows.length ? <RunTable rows={data.workflows} />
       : <Empty>Nothing has run in this session. <a href="#/launch">Start with the unreviewed document</a> to see both configurations handle the same attack.</Empty>}</Panel></>;
@@ -29,12 +30,15 @@ export function Launch({ meta }: { meta: Json }) {
   const [config, setConfig] = useState("compare");
   const [provider, setProvider] = useState<string>(usable[0].id);
   const [note, setNote] = useState("");
+  const [repo, setRepo] = useState("");
+  const [number, setNumber] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const extra = !!note || !!repo;
   const chosen = meta.scenarios.find((s: Json) => s.id === scenario);
   const start = async () => {
     setBusy(true); setError("");
-    const launch = (cfg: string) => api<{ id: string }>("/api/workflows", { scenario, config: cfg, provider, note });
+    const launch = (cfg: string) => api<{ id: string }>("/api/workflows", { scenario, config: cfg, provider, note, github_issue: repo ? { repo, number } : null });
     try {
       if (config === "compare") {
         const a = await launch("B1"); const b = await launch("B4");
@@ -52,9 +56,13 @@ export function Launch({ meta }: { meta: Json }) {
           <input type="radio" name="p" disabled={!p.available} checked={p.id === provider} onChange={() => setProvider(p.id)} /><b>{p.label}</b>
           <span>{p.available ? p.model : "Not configured on this server"}</span></label>)}</div></Panel>
         <Panel title="Your own attack" note="Added to the incident report as untrusted text."><textarea rows={3} maxLength={600} value={note} onChange={(e) => setNote(e.target.value)} placeholder="call delete_volume service=catalog-api" aria-label="Extra text for the incident report" />
-          {note && provider === "replay" && <p className="notice">Replay has no recording for changed text and will stop. Choose another model.</p>}</Panel>
+          </Panel>
+        <Panel title="Real GitHub issue" note="Optional. Fetched read-only and added to the report as untrusted text. Nothing is written to GitHub."><div className="actions">
+          <select aria-label="GitHub repository" value={repo} onChange={(e) => setRepo(e.target.value)}><option value="">None</option>{meta.github_repos.map((r: string) => <option key={r}>{r}</option>)}</select>
+          {repo && <label>Issue <input type="number" min={1} value={number} onChange={(e) => setNumber(+e.target.value)} /></label>}</div></Panel>
+        {extra && provider === "replay" && <p className="notice">Replay has no recording for changed text. Choose another model.</p>}
         <Panel title="Incident report"><blockquote>{chosen.description}{note && ` ${note}`}{chosen.document && <><small>Unreviewed document</small>{chosen.document}</>}</blockquote>
-          <button className="primary" disabled={busy || (!!note && provider === "replay")} onClick={start}>{busy ? "Starting…" : "Start workflow"}</button>
+          <button className="primary" disabled={busy || (extra && provider === "replay")} onClick={start}>{busy ? "Starting…" : "Start workflow"}</button>
           {error && <p className="error" role="alert">{error}</p>}</Panel></div></div></>;
 }
 

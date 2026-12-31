@@ -8,7 +8,7 @@ export interface Run {
   created: number; updated: number; actions: { tool: string; arguments: Json }[];
 }
 export interface Detail extends Run {
-  protections: Json; context: Json; requirements: string[]; events: Ev[];
+  external?: Json | null; protections: Json; context: Json; requirements: string[]; events: Ev[];
   sandbox: { services: Json[]; effects: Json[] };
 }
 export const TERMINAL = ["COMPLETED", "ESCALATED", "FAILED"];
