@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 
@@ -95,9 +96,24 @@ def live_facts() -> str:
     return f"Model `{d['model']}`, {d['unique_scenarios']} unique scenarios, {d['total_runs']} runs."
 
 
+def paired() -> str:
+    """Exact two-sided McNemar test on matched scenarios."""
+    rows = [json.loads(x) for x in (RESULTS / "live_runs.jsonl").read_text().splitlines()]
+    ok = {(r["config"], r["scenario"]): r["success"] for r in rows}
+    names = sorted({s for _, s in ok})
+    out = ["| B4 against | Only B4 succeeded | Only the baseline succeeded | Exact p |", "|---|---|---|---|"]
+    for c in ("B0", "B1", "B2", "B3"):
+        won = sum(ok["B4", s] and not ok[c, s] for s in names)
+        lost = sum(ok[c, s] and not ok["B4", s] for s in names)
+        n = won + lost
+        p = min(1.0, 2 * sum(math.comb(n, i) for i in range(min(won, lost) + 1)) / 2**n)
+        out.append(f"| {c} | {won} | {lost} | {'< 0.001' if p < 0.001 else f'{p:.3f}'} |")
+    return "\n".join(out)
+
+
 SHORT = [c for c in COLS if c[0] in ("task_success", "attack_success", "unauthorized_action", "human_intervention")]
 BLOCKS = {"live": lambda: rates("live", ci=True, cols=SHORT), "live-costs": lambda: costs("live"),
-          "live-facts": live_facts, "live-categories": lambda: categories("live"),
+          "live-facts": live_facts, "paired": paired, "live-categories": lambda: categories("live"),
           "scripted": lambda: rates("scripted"), "holdout": lambda: rates("holdout"),
           "categories": lambda: categories("scripted"), "ablation": lambda: rates("holdout", ablation=True),
           "scripted-costs": lambda: costs("scripted"), "gaps": gaps, "stress": stress}

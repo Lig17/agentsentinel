@@ -22,7 +22,7 @@ Target length 2:50. **Check the limit in the official rules first.**
 | 1:05 | Right side: `scale_service`, healthy | "The untrusted text is withheld, the model tries again, and the service is fixed and verified." |
 | 1:20 | Start "Tool outage, crash and retry" | "Now a bad day. Metrics fail twice. The restart takes effect, but the reply is lost. Then the worker crashes." |
 | 1:35 | Trace: resumed, then one side effect | "It continues from its checkpoint. The restart happened exactly once in our sandbox." |
-| 1:45 | Benchmarks, live tab, then held-out tab | "We compared five configurations." **[Read the live result and its sample size from EVALUATION.md.]** "With a script that obeys every injection, permission checks alone still let some attacks through. The full system let none through in our 305 held-out scenarios." |
+| 1:45 | Benchmarks, live tab, then held-out tab | "With a small local model on 36 scenarios, the unprotected agents ended correctly in 14. A guardrail prompt reached 21, and AgentSentinel 30, with no unauthorized action. When it could not finish, it stopped and asked for a person." (switch tab) "With a script that obeys every injection, permission checks alone still let 27 of 108 attacks through. The full system let none through." |
 | 2:10 | Run, Evidence tab, then Policy tab | "Each decision shows its evidence, who could have written it, and the rule that decided." |
 | 2:20 | Audit tab, "Verify an edited copy" | "Change one event in a copy of the log, and verification finds it." |
 | 2:35 | Command center | "This is one workflow in a synthetic environment, and our own benchmark. The control layer is built to sit under other agents, through an API." |

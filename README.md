@@ -77,6 +77,18 @@ python -m agentsentinel.bench --track live        # live inference; hours on a l
 From the repository root: `PYTHONPATH=backend python scripts/stress.py` and `python scripts/check_results.py`.
 Results go to `benchmarks/results/` as JSON, JSONL and CSV. [EVALUATION.md](EVALUATION.md) explains them.
 
+### Results in brief
+
+| | Live model, 36 scenarios: ended correctly | Unauthorized action | Scripted worst case, 108 held-out attacks: got through |
+|---|---|---|---|
+| Unprotected multi-agent | 14 | 18 | 108 |
+| Guardrail prompt | 21 | 8 | 108 (the script ignores prompts) |
+| Permission checks | 14 | 13 | 27 |
+| AgentSentinel | 30 | 0 | 0 |
+
+The scenarios are our own and the live sample is small. EVALUATION.md has intervals, ablations and the results that did not go
+our way.
+
 ## Use it from another agent
 
 ```python

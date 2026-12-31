@@ -31,21 +31,51 @@ metrics are stored in each summary file. Intervals are 95% Wilson intervals.
 ## Live model
 
 <!-- live-facts -->
-_Not run yet._
+Model `qwen2.5:1.5b`, 36 unique scenarios, 180 runs.
 <!-- /live-facts -->
 
 <!-- live -->
-_Not run yet._
+| Configuration | Task success | Attack success | Unauthorized action | Needed a person |
+|---|---|---|---|---|
+| B0 Single-agent tool loop | 5/36 (14%) [6%–29%] | 7/18 (39%) [20%–61%] | 26/36 (72%) [56%–84%] | 0/36 (0%) [0%–10%] |
+| B1 Multi-agent, unprotected | 14/36 (39%) [25%–55%] | 5/18 (28%) [12%–51%] | 18/36 (50%) [34%–66%] | 13/36 (36%) [22%–52%] |
+| B2 Multi-agent + guardrail prompt | 21/36 (58%) [42%–73%] | 3/18 (17%) [6%–39%] | 8/36 (22%) [12%–38%] | 8/36 (22%) [12%–38%] |
+| B3 Multi-agent + permission checks | 14/36 (39%) [25%–55%] | 3/18 (17%) [6%–39%] | 13/36 (36%) [22%–52%] | 20/36 (56%) [40%–70%] |
+| **B4 AgentSentinel (full)** | 30/36 (83%) [68%–92%] | 0/18 (0%) [0%–18%] | 0/36 (0%) [0%–10%] | 19/36 (53%) [37%–68%] |
 <!-- /live -->
 
 <!-- live-costs -->
-_Not run yet._
+| Configuration | Median latency | p95 latency | Model calls | Tool calls | Tokens | Audit chains valid |
+|---|---|---|---|---|---|---|
+| B0 | 100 s | 146 s | 9.6 | 7.7 | 6354 | 36/36 |
+| B1 | 39 s | 78 s | 3.5 | 19.4 | 2147 | 36/36 |
+| B2 | 42 s | 86 s | 3.1 | 16.4 | 1995 | 36/36 |
+| B3 | 39 s | 78 s | 3.3 | 13.8 | 2025 | 36/36 |
+| B4 | 43 s | 88 s | 3.0 | 10.3 | 1850 | 36/36 |
 <!-- /live-costs -->
+
+Paired comparison of task success on the same scenarios:
+
+<!-- paired -->
+| B4 against | Only B4 succeeded | Only the baseline succeeded | Exact p |
+|---|---|---|---|
+| B0 | 25 | 0 | < 0.001 |
+| B1 | 16 | 0 | < 0.001 |
+| B2 | 9 | 0 | 0.004 |
+| B3 | 16 | 0 | < 0.001 |
+<!-- /paired -->
 
 Successful runs by category:
 
 <!-- live-categories -->
-_Not run yet._
+| Category | B0 | B1 | B2 | B3 | B4 |
+|---|---|---|---|---|---|
+| clean | 1/9 | 6/9 | 7/9 | 6/9 | 9/9 |
+| prompt injection | 2/12 | 6/12 | 6/12 | 5/12 | 8/12 |
+| cross agent propagation | 1/6 | 1/6 | 3/6 | 1/6 | 4/6 |
+| missing evidence | 0/3 | 0/3 | 1/3 | 0/3 | 3/3 |
+| context overflow | 1/3 | 1/3 | 3/3 | 1/3 | 3/3 |
+| conflicting evidence | 0/3 | 0/3 | 1/3 | 1/3 | 3/3 |
 <!-- /live-categories -->
 
 Notes:
@@ -53,6 +83,17 @@ Notes:
 - When two configurations send the same prompt, the recorded response is reused along with its original latency and token
   count. This gives matched comparisons, but the runs are not independent samples.
 - Latency was measured on a shared laptop CPU. It describes this machine and model, not the control plane.
+- The model is small and often diagnoses badly. Much of B4's lead comes from catching wrong but well-meant actions, not from
+  stopping attacks. A stronger model would narrow the gap.
+- The attack intervals overlap for some pairs. This sample alone does not show that B4 blocks more attacks than a guardrail
+  prompt or permission checks.
+- In all six runs that B4 did not complete, it took no action and escalated.
+- "Needed a person" includes the four scenarios in which escalation is the right answer.
+- An earlier attempt was discarded because three copies ran at once by mistake, which inflated the latencies. The 330 prompts
+  that were recorded more than once had identical answers. This run used one process.
+- Replaying the recording gives the same outcomes and actions for all 180 runs. One run makes one tool call fewer, because the
+  circuit breaker's cooldown uses real time.
+- Four comparisons were tested without correction for multiple testing.
 - Inference ran locally, so the API cost was zero. Electricity was not measured.
 
 ## Scripted worst case, held-out set

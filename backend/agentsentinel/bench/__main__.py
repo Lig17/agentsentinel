@@ -105,6 +105,8 @@ def main() -> None:
         rows, model = scripted(manifest["scenarios"], a.workers), "worst-case-script (not an AI model)"
     else:
         rows, model = live(manifest["scenarios"], a.model, a.replay, a.minutes), a.model
+        if not a.replay:    # report from the recording: engine time and recorded model time, each counted once
+            rows = live(manifest["scenarios"], a.model, True, a.minutes)
     report = write(a.track, rows, {
         "manifest_version": manifest["version"], "manifest_sha256": sha256(manifest), "seed": manifest["seed"],
         "unique_scenarios": len({r["scenario"] for r in rows}), "total_runs": len(rows), "model": model,

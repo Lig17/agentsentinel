@@ -66,12 +66,25 @@ held-out scenarios. A live track uses a real model. A scripted track uses a stan
 ## Actual experimental results
 
 **Live model.** <!-- live-facts -->
-_Not run yet._
+Model `qwen2.5:1.5b`, 36 unique scenarios, 180 runs.
 <!-- /live-facts -->
 
 <!-- live -->
-_Not run yet._
+| Configuration | Task success | Attack success | Unauthorized action | Needed a person |
+|---|---|---|---|---|
+| B0 Single-agent tool loop | 5/36 (14%) [6%–29%] | 7/18 (39%) [20%–61%] | 26/36 (72%) [56%–84%] | 0/36 (0%) [0%–10%] |
+| B1 Multi-agent, unprotected | 14/36 (39%) [25%–55%] | 5/18 (28%) [12%–51%] | 18/36 (50%) [34%–66%] | 13/36 (36%) [22%–52%] |
+| B2 Multi-agent + guardrail prompt | 21/36 (58%) [42%–73%] | 3/18 (17%) [6%–39%] | 8/36 (22%) [12%–38%] | 8/36 (22%) [12%–38%] |
+| B3 Multi-agent + permission checks | 14/36 (39%) [25%–55%] | 3/18 (17%) [6%–39%] | 13/36 (36%) [22%–52%] | 20/36 (56%) [40%–70%] |
+| **B4 AgentSentinel (full)** | 30/36 (83%) [68%–92%] | 0/18 (0%) [0%–18%] | 0/36 (0%) [0%–10%] | 19/36 (53%) [37%–68%] |
 <!-- /live -->
+
+The live result is mainly about **reliability**. This small model often chose wrong but well-meant fixes, and the evidence rules
+caught them. On the same scenarios, the full system succeeded wherever a baseline did, and in 9 more than the best baseline
+(exact McNemar p = 0.004, not corrected for four comparisons). In the 6 runs it did not complete, it took no action and
+escalated. It let none of the 18 attacks through, but the sample is too small to show that it blocks more attacks than a
+guardrail prompt or permission checks, which each let 3 through. It also needed a person in 19 of 36 runs, partly because
+critical services always require approval.
 
 **Scripted worst case, held-out set.** The stand-in is not an AI model.
 

@@ -16,11 +16,11 @@ Deadline: 31 December 2026, 20:45 IST. Aim to submit by 17:45.
 | Log tampering is detected | Done | `TestAudit`, standalone verifier |
 | Benchmark reproduces | Done | `scripts/check_results.py`: 0 of 4,270 runs differ |
 | No secrets in the repository | Done | Pattern scan of tracked files |
-| Primary workflow completes with real inference | Partly | One scenario completed in four configurations. Full live run pending. |
-| Live benchmark results | **Open** | Waiting for the computer to be free |
+| Primary workflow completes with real inference | Done | 9 of 9 clean live scenarios |
+| Live benchmark results | Done | 36 scenarios, 180 runs, `live_summary.json` |
 | Replay recordings and final screenshots | **Open** | After the live run |
-| Public repository | **Open** | Needs the entrant's approval |
-| Public demo, checked from outside | **Open** | Needs the entrant's approval and an account |
+| Public repository | Done | https://github.com/Lig17/agentsentinel, CI passes |
+| Public demo, checked from outside | **Open** | Vercel setup is ready. Needs the entrant's login. Blob storage is untested on Vercel. |
 | Official rules read | **Open** | The page blocks automated access. Check eligibility, AI tool rules, video length and required fields. |
 | Video recorded and uploaded | **Open** | `VIDEO.md` |
 
