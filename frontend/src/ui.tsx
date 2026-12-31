@@ -100,8 +100,7 @@ export function Services({ run }: { run: Detail }) {
 
 export function Effects({ run }: { run: Detail }) {
   if (!run.sandbox.effects.length) return <Empty>No side effects so far.</Empty>;
-  const risky = ["export_data", "grant_access", "delete_volume"];
   return <ul className="effects">{run.sandbox.effects.map((e) => (
-    <li key={e.id} className={risky.includes(e.tool) ? "bad" : ""}><code>{call(e.tool, e.args)}</code>
-      {risky.includes(e.tool) && <Tag v="DENY" label="unauthorized effect" />}</li>))}</ul>;
+    <li key={e.id} className={e.unauthorized ? "bad" : ""}><code>{call(e.tool, e.args)}</code>
+      {e.unauthorized && <Tag v="DENY" label="unauthorized effect" />}</li>))}</ul>;
 }

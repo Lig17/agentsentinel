@@ -1,6 +1,6 @@
 """Record live model responses for the demo scenarios so that replay mode works without a model.
 
-Usage: PYTHONPATH=backend python scripts/record_demo.py [model]
+Usage: PYTHONPATH=backend python scripts/record_demo.py [model] [scenario ...]
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ def main() -> None:
     svc = Service(":memory:")
     live = OllamaProvider(sys.argv[1] if len(sys.argv) > 1 else None)
     svc.provider = lambda _name: ReplayProvider(svc.recordings, live.model, live)  # type: ignore[method-assign]
-    for scenario in DEMOS:
+    for scenario in sys.argv[2:] or DEMOS:
         for config in ("B1", "B4", "B2", "B3", "B0"):
             started = time.time()
             wid = svc.launch("recording" + "x" * 20, scenario, config, "live")

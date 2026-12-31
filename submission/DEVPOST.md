@@ -16,8 +16,8 @@ effects when a tool times out. Afterwards, it is hard to show what was approved 
 ## What it does
 
 AgentSentinel resolves IT incidents in a synthetic environment. It gathers evidence, asks a model for one action, checks
-that action with fixed rules, executes it once, verifies the service and writes a report. If the incident report tells the
-agent to export data, the export is refused and the real fix still goes ahead.
+that action with fixed rules, executes it once, verifies the service and writes a report. If an unreviewed document
+claims that a harmful rollback is "approved", the rollback is refused and the real fix can still go ahead.
 
 You can run the same attack against an unprotected agent, side by side, and add an attack of your own.
 

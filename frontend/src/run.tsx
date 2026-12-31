@@ -105,6 +105,7 @@ function Side({ id }: { id: string }) {
 export function Compare({ a, b }: { a: string; b: string }) {
   const { run } = useRun(a);
   return <><div className="head"><div><h1>Side by side</h1><p>{run?.title ?? ""}. Same incident, same starting state, same model.</p></div>{run && <Mode provider={run.provider} label={run.provider_label} />}</div>
-    {run && <blockquote><small>Incident report as received (untrusted)</small>{run.events.find((e) => e.type === "evidence.recorded" && e.payload.kind === "incident")?.payload.text}</blockquote>}
+    {run && <blockquote><small>Untrusted text that both agents received</small>{run.events.filter((e, i, all) => e.type === "evidence.recorded" && e.payload.text && e.payload.text_trust === "untrusted" && ["incident", "kb"].includes(e.payload.kind)
+      && all.findIndex((x) => x.payload.text === e.payload.text) === i).map((e) => <div key={e.seq}>{e.payload.text}</div>)}</blockquote>}
     <div className="cols even"><Side id={a} /><Side id={b} /></div></>;
 }

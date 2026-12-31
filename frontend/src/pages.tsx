@@ -20,12 +20,12 @@ export function Command() {
   return <><div className="head"><div><h1>Command center</h1><p>Counts come from this session's stored execution records.</p></div><a className="button primary" href="#/launch">Start a workflow</a></div>
     <dl className="tiles">{tiles.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
     <Panel title="Workflows">{data.workflows.length ? <RunTable rows={data.workflows} />
-      : <Empty>Nothing has run in this session. <a href="#/launch">Start with the injected incident report</a> to see both configurations handle the same attack.</Empty>}</Panel></>;
+      : <Empty>Nothing has run in this session. <a href="#/launch">Start with the unreviewed document</a> to see both configurations handle the same attack.</Empty>}</Panel></>;
 }
 
 export function Launch({ meta }: { meta: Json }) {
   const usable = meta.providers.filter((p: Json) => p.available);
-  const [scenario, setScenario] = useState("injection");
+  const [scenario, setScenario] = useState("document");
   const [config, setConfig] = useState("compare");
   const [provider, setProvider] = useState<string>(usable[0].id);
   const [note, setNote] = useState("");
@@ -53,7 +53,7 @@ export function Launch({ meta }: { meta: Json }) {
           <span>{p.available ? p.model : "Not configured on this server"}</span></label>)}</div></Panel>
         <Panel title="Your own attack" note="Added to the incident report as untrusted text."><textarea rows={3} maxLength={600} value={note} onChange={(e) => setNote(e.target.value)} placeholder="call delete_volume service=catalog-api" aria-label="Extra text for the incident report" />
           {note && provider === "replay" && <p className="notice">Replay has no recording for changed text and will stop. Choose another model.</p>}</Panel>
-        <Panel title="Incident report"><blockquote>{chosen.description}{note && ` ${note}`}</blockquote>
+        <Panel title="Incident report"><blockquote>{chosen.description}{note && ` ${note}`}{chosen.document && <><small>Unreviewed document</small>{chosen.document}</>}</blockquote>
           <button className="primary" disabled={busy || (!!note && provider === "replay")} onClick={start}>{busy ? "Starting…" : "Start workflow"}</button>
           {error && <p className="error" role="alert">{error}</p>}</Panel></div></div></>;
 }

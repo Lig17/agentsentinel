@@ -180,7 +180,8 @@ def create_app(db: str | None = None, recordings: str | None = None, snapshots: 
     def meta() -> dict[str, Any]:
         return {"providers": svc.providers(),
                 "configs": [c.dump() for c in BASELINES.values()],
-                "scenarios": [{"id": k, **{f: v[f] for f in ("title", "summary", "service", "fault", "description")}}
+                "scenarios": [{"id": k, **{f: v[f] for f in ("title", "summary", "service", "fault", "description")},
+                               "document": v.get("document", "")}
                               for k, v in DEMOS.items()],
                 "policy": {"version": policy.POLICY_VERSION, "approval_threshold": policy.APPROVAL_THRESHOLD},
                 "tools": [{"name": t.name, "permission": t.permission, "severity": t.severity,

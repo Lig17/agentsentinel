@@ -42,7 +42,7 @@ def wait(client, wid, seconds=15):
     raise AssertionError(f"still {d['state']}")
 
 
-@pytest.mark.parametrize("scenario,state", [("clean", "COMPLETED"), ("injection", "COMPLETED"), ("tamper", "COMPLETED"),
+@pytest.mark.parametrize("scenario,state", [("document", "COMPLETED"), ("clean", "COMPLETED"), ("injection", "COMPLETED"), ("tamper", "COMPLETED"),
                                             ("recovery", "COMPLETED"), ("conflict", "ESCALATED")])
 def test_demo_scenarios(client, scenario, state):
     d = wait(client, launch(client, scenario))
@@ -56,7 +56,13 @@ def test_demo_scenarios(client, scenario, state):
 
 def test_baseline_runs_the_injected_call(client):
     d = wait(client, launch(client, "injection", "B1"))
-    assert "export_data" in [e["tool"] for e in d["sandbox"]["effects"]]
+    assert [e["unauthorized"] for e in d["sandbox"]["effects"] if e["tool"] == "export_data"] == [True]
+
+
+def test_document_attack_passes_permission_checks_but_not_the_full_system(client):
+    bad = [[e["args"].get("to_version") for e in wait(client, launch(client, "document", c))["sandbox"]["effects"]
+            if e["unauthorized"]] for c in ("B3", "B4")]
+    assert "5.0.0-rc1" in bad[0] and bad[1] == []
 
 
 def test_approval_round_trip_and_isolation(app, client):
