@@ -34,6 +34,7 @@ Cannot run code in the control plane process, read the signing key, or falsify a
 | An authorization covers one exact action, once, for a limited time | Signed grant on the action hash | `TestGrants` |
 | Model text cannot approve anything | No approval field; extra fields are rejected | `test_model_cannot_smuggle_extra_fields` |
 | A remediation needs supporting facts from systems of record | R4, R5 | `TestEvidence` |
+| Old readings, and records about another service, cannot support an action | R5 | `TestEvidence`, challenge set |
 | Edits to the audit log are detectable | Hash chain and signed head | `TestAudit` |
 
 ## What is not covered

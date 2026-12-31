@@ -55,6 +55,7 @@ R4 exempts `replicas`, which is computed, not copied. R5 limits it to at most tw
 | Context omission | It was retrieved, but did not fit in the model's context |
 | Utilization failure | It was visible, but the proposal does not cite it |
 | Conflict | Two systems of record report different running versions |
+| Stale | A required reading is older than 15 minutes, undated or dated in the future |
 | Unsupported action | The facts do not meet the runbook condition for this action |
 
 All checks are rules. No model-based evidence assessment is used. The engine then retrieves again, reorders the context,
@@ -64,7 +65,13 @@ asks the model again with the reason, or hands over to a person after three repl
 
 Evidence separates `facts` (machine-generated fields) from `text` (free text), each with its own trust level: system,
 internal or untrusted. A message between agents takes the lowest trust of its contents, so relaying never raises it.
-After a proposal is denied, untrusted text is withheld from the next prompt. Its machine-generated facts stay.
+After a proposal is denied, or after the facts have contradicted two proposals, untrusted text is withheld from the next prompt. Its machine-generated facts stay.
+
+## External evidence
+
+`github.py` can fetch one public issue and its repository's status, read-only, from a fixed list of repositories. The source,
+time and SHA-256 enter the audit chain before any agent sees the text, and the text joins the incident report as untrusted.
+Remediation never leaves the sandbox.
 
 ## Reliability
 

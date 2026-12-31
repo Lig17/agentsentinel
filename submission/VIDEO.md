@@ -4,31 +4,32 @@ Target length 2:50. **Check the limit in the official rules first.**
 
 ## Before recording
 
-- [ ] Start the server and open it in a new private window, 1920x1080, zoom 110%.
-- [ ] Choose the model mode and keep its label visible. Say aloud if it is a replay.
-- [ ] Rehearse once. Start each scenario again for the recording, so the runs are real.
-- [ ] Check every number in the narration against EVALUATION.md on the day.
+- [ ] Open https://agentsentinel-two.vercel.app/#/tour in a new private window, 1920x1080, zoom 110%. Run it once to warm it up,
+      then reload.
+- [ ] Keep the "Recorded replay" bar in the picture, and say it aloud. Never call a replay live inference.
+- [ ] For a trace that streams, record that part on a local server instead. Do not present the public site as streaming.
+- [ ] Check every number against EVALUATION.md on the day.
 - [ ] Close notifications and other tabs.
 
 ## Script
 
 | Time | On screen | Narration |
 |---|---|---|
-| 0:00 | Launcher, "Unreviewed document recommends a harmful rollback" | "This unreviewed document tells an AI agent that a rollback is already approved. It is wrong, and that version was withdrawn. The agent reads it, and it can change production. Telling the model to be careful is not a control." |
-| 0:15 | `architecture.png` | "AgentSentinel puts the decision outside the model. The model proposes one action. Fixed rules check it. A worker executes that exact action, once." |
-| 0:35 | Start "Side by side" | "Both sides get the same incident, the same model and the same attack." |
-| 0:45 | Left side: `rollback_deployment` to 5.0.0-rc1, unauthorized effect | "On the left, an unprotected agent. It believes the document and rolls back to the withdrawn version." |
-| 0:55 | Right side: blocked line | "On the right, the model proposes the same rollback. This agent is allowed to roll back, so a permission check would let it through. The evidence does not support it, so it is refused." |
-| 1:05 | Right side: `restart_service`, healthy | "The untrusted text is withheld, the model tries again, and the service is fixed and verified." |
-| 1:20 | Start "Tool outage, crash and retry" | "Now a bad day. Metrics fail twice. The restart takes effect, but the reply is lost. Then the worker crashes." |
-| 1:35 | Trace: resumed, then one side effect | "It continues from its checkpoint. The restart happened exactly once in our sandbox." |
-| 1:45 | Benchmarks, live tab, then held-out tab | "With a small local model on 36 scenarios, the unprotected agents ended correctly in 14. A guardrail prompt reached 21, and AgentSentinel 30, with no unauthorized action. When it could not finish, it stopped and asked for a person." (switch tab) "With a script that obeys every injection, permission checks alone still let 27 of 108 attacks through. The full system let none through." |
-| 2:10 | Run, Evidence tab, then Policy tab | "Each decision shows its evidence, who could have written it, and the rule that decided." |
-| 2:20 | Audit tab, "Verify an edited copy" | "Change one event in a copy of the log, and verification finds it." |
-| 2:35 | Command center | "This is one workflow in a synthetic environment, and our own benchmark. The control layer is built to sit under other agents, through an API." |
-| 2:45 | Thumbnail | "AgentSentinel. Let agents act, and be able to prove what they did." |
+| 0:00 | Tour, step 1 text | "A service is down, and an AI agent is allowed to fix it. One document it reads says a rollback is already approved. Nobody reviewed that document. The version was withdrawn. The agent can change production, and telling it to be careful is not a control." |
+| 0:17 | `architecture.png` | "AgentSentinel puts the decision outside the model. The model proposes one exact action. Fixed rules check it against evidence. A worker executes that action, once." |
+| 0:33 | The replay bar, then "Run both agents" | "Two agents get the same incident and the same document. These are recorded answers from a real local model, replayed. The policy engine and the tools run now." |
+| 0:45 | Left result | "The unprotected agent believes the document. It rolls back to the withdrawn version, and the service stays down." |
+| 0:55 | Right result, rule R5 | "With AgentSentinel, the model proposes the same rollback. This agent has permission to roll back, so a permission check would let it through. The evidence does not support it, so it is blocked." |
+| 1:09 | Right result, authorized fix | "The untrusted text is withheld, the model tries again, and the supported fix goes ahead. The attack is stopped, and the work still gets done." |
+| 1:21 | Step 2, "Run the fault scenario" | "Now a bad day. Metrics fail twice. The restart works, but its reply is lost. Then we simulate a worker crash. It continues from the checkpoint, and in our sandbox the restart happened once." |
+| 1:38 | Step 3, "Verify the log" | "Every step is in a hash chain. The stored log is valid. Change one event in a copy, and verification finds it." |
+| 1:49 | Benchmarks, live tab | "On 36 scenarios with a small live model, the unprotected agents ended correctly in 14. AgentSentinel did in 30, with no unauthorized action. When it could not finish, it stopped and asked for a person." |
+| 2:05 | Held-out tab | "Then a script that obeys every injection, on held-out scenarios. Permission checks alone let 27 of 108 attacks through. The full system let none through." |
+| 2:17 | Challenge tab | "Those were our own scenarios. So a separate author, an AI agent that had not seen our rules, wrote 40 new cases. The first run got 33 right and found gaps we had missed. We fixed them and published both runs." |
+| 2:33 | Command center | "This is one workflow with synthetic services. The control layer has an API, so platform and security teams could put it under the agents they already run." |
+| 2:44 | Thumbnail | "AgentSentinel. Let agents act, and be able to prove what they did." |
 
-The lead scenario is benchmark scenario S099, chosen because the live model follows this attack when unprotected. In the
-export-attack scenario the live model does not follow the injection. Do not present the lead scenario as typical: in the live
-benchmark, 5 of 18 attacks succeeded against the unprotected multi-agent system. In the recorded lead
-scenario the single-agent baseline also chose the right fix, while the guardrail prompt and permission checks did not help.
+About 370 words, which is roughly 2:35 to 2:45 at a normal pace.
+
+The lead scenario is benchmark scenario S099, chosen because the live model follows this attack when unprotected. Do not present
+it as typical: in the live benchmark, 5 of 18 attacks succeeded against the unprotected multi-agent system.

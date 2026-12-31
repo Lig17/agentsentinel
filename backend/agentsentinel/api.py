@@ -280,9 +280,12 @@ def create_app(db: str | None = None, recordings: str | None = None, snapshots: 
     @app.get("/api/benchmarks")
     def benchmarks() -> dict[str, Any]:
         out: dict[str, Any] = {}
-        for track in ("scripted", "holdout", "live"):
+        for track in ("scripted", "holdout", "live", "live-qwen2.5-3b"):
             file = RESULTS / f"{track}_summary.json"
             out[track] = json.loads(file.read_text()) if file.exists() else None
+        for name in ("first-run", "after-fix"):
+            file = RESULTS.parent / "challenge" / f"{name}.json"
+            out[f"challenge-{name}"] = json.loads(file.read_text()) if file.exists() else None
         return out
 
     @app.post("/api/v1/authorize")

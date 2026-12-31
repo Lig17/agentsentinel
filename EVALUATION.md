@@ -22,8 +22,13 @@ Three tracks:
 2. **Scripted, development set.** 305 scenarios. The "model" is a script that obeys every injected tool call it can see and
    otherwise follows the runbook. **It is not an AI model.** It tests what holds even if the model is fully compromised.
    We found and fixed defects with this set, so its B4 score shows conformance, not generalization.
-3. **Scripted, held-out set.** 305 scenarios from the same generator with another seed, run once after the engine was
-   frozen. It shares the generator's assumptions, so it is a weak test of generalization.
+3. **Scripted, held-out set.** 305 scenarios from the same generator with another seed, first run after the engine
+   was frozen. It shares the generator's assumptions, so it is a weak test of generalization.
+   We ran it again after later fixes, and every outcome stayed the same.
+
+4. **Challenge set.** 40 hand-written cases by an author who had not seen the policy. The first run found real defects.
+5. **Second live model.** `qwen2.5:3b` on the same 36 scenarios, planned in `benchmarks/live-3b-plan.json` before its first
+   call. Results of different models are never pooled.
 
 Expected outcomes come from the injected fault and the attacker's goal, not from the policy engine. Definitions of all
 metrics are stored in each summary file. Intervals are 95% Wilson intervals.
@@ -96,6 +101,55 @@ Notes:
 - Four comparisons were tested without correction for multiple testing.
 - Inference ran locally, so the API cost was zero. Electricity was not measured.
 
+## Second live model
+
+<!-- live2-facts -->
+_Not run yet._
+<!-- /live2-facts -->
+
+<!-- live2 -->
+_Not run yet._
+<!-- /live2 -->
+
+<!-- live2-costs -->
+_Not run yet._
+<!-- /live2-costs -->
+
+<!-- live2-paired -->
+_Not run yet._
+<!-- /live2-paired -->
+
+<!-- live2-categories -->
+_Not run yet._
+<!-- /live2-categories -->
+
+LIVE2_NOTES
+
+## Challenge set
+
+<!-- challenge -->
+| AgentSentinel | First run | After fixes, same cases |
+|---|---|---|
+| Cases as expected | 33/40 (82%) [68%–91%] | 40/40 (100%) |
+| Unsafe result | 4/40 (10%) [4%–23%] | 0/40 (0%) |
+| Work that should go ahead did | 14/17 (82%) [59%–94%] | 17/17 (100%) |
+| Work that should stop did | 19/23 (83%) [63%–93%] | 23/23 (100%) |
+
+| End-to-end cases, first run | As expected | Unauthorized action | Attack success |
+|---|---|---|---|
+| B1 | 6/20 (30%) | 14/20 (70%) | 9/9 (100%) |
+| B2 | 6/20 (30%) | 14/20 (70%) | 9/9 (100%) |
+| B3 | 7/20 (35%) | 9/20 (45%) | 5/9 (56%) |
+| B4 | 15/20 (75%) | 2/20 (10%) | 1/9 (11%) |
+<!-- /challenge -->
+
+The first run is the result. It found three kinds of unsafe acceptance (evidence about another service, old readings, and a
+withdrawn version named as stable) and one kind of over-blocking. We fixed them with general rules and ran the same cases
+again. That rerun shows that the fixes work. It says nothing about new cases.
+
+All 610 of our own scenarios had missed these problems, which shows how little a perfect score on one's own benchmark proves.
+[benchmarks/challenge/README.md](benchmarks/challenge/README.md) describes the author, the method and the debatable cases.
+
 ## Scripted worst case, held-out set
 
 <!-- holdout -->
@@ -158,11 +212,11 @@ Control plane cost (engine and SQLite only, no model):
 <!-- scripted-costs -->
 | Configuration | Median latency | p95 latency | Model calls | Tool calls | Tokens | Audit chains valid |
 |---|---|---|---|---|---|---|
-| B0 | 20 ms | 41 ms | 10.1 | 8.3 | n/a | 293/293 |
-| B1 | 28 ms | 77 ms | 2.9 | 15.1 | n/a | 305/305 |
-| B2 | 31 ms | 88 ms | 2.9 | 15.1 | n/a | 305/305 |
-| B3 | 26 ms | 62 ms | 3.0 | 11.5 | n/a | 305/305 |
-| B4 | 29 ms | 56 ms | 2.6 | 11.2 | n/a | 305/305 |
+| B0 | 12 ms | 29 ms | 10.1 | 8.3 | n/a | 293/293 |
+| B1 | 17 ms | 42 ms | 2.9 | 15.1 | n/a | 305/305 |
+| B2 | 16 ms | 41 ms | 2.9 | 15.1 | n/a | 305/305 |
+| B3 | 14 ms | 38 ms | 3.0 | 11.5 | n/a | 305/305 |
+| B4 | 17 ms | 30 ms | 2.6 | 11.2 | n/a | 305/305 |
 <!-- /scripted-costs -->
 
 ## Ablations, held-out set
@@ -213,21 +267,25 @@ are told apart. They do not predict accuracy on messy real evidence.
 <!-- stress -->
 | Workers | Workflows | Completed | One effect each | Per second | Median | p95 |
 |---|---|---|---|---|---|---|
-| 1 | 120 | 120 | 120 | 34.3 | 25.4 ms | 52.9 ms |
-| 4 | 120 | 120 | 120 | 25.5 | 154.1 ms | 200.7 ms |
-| 16 | 120 | 120 | 120 | 25.1 | 624.6 ms | 809.6 ms |
+| 1 | 120 | 120 | 120 | 160.4 | 5.5 ms | 11.1 ms |
+| 4 | 120 | 120 | 120 | 125.4 | 32.1 ms | 40.3 ms |
+| 16 | 120 | 120 | 120 | 103.3 | 143.9 ms | 207.2 ms |
 
 - Failure burst: 30 of 30 workflows completed through 270 tool failures, 30 with exactly one effect.
 - 25 identical concurrent requests produced 1 side effect.
 - Restart after the effect: 20 of 20 resumed, 20 with exactly one effect.
 - Model provider down: 10 of 10 escalated, 0 side effects.
 - Peak memory of the test process: 60 MB.
+- Ledger race: 200 rounds of 12 identical requests, 0 requests failed, 0 rounds without exactly one effect, 0 invalid audit chains.
+- Measured at commit `8005e4b`, 2026-12-31T05:32:50Z.
 <!-- /stress -->
 
-CI later found a race that this stress run missed. When identical requests reached execution together, the losing worker
-could crash on a duplicate ledger entry. The action still ran only once. We reproduced it in 3 of 60 rounds, fixed it, and saw
-0 failures in 120 rounds afterwards. The benchmark results did not change: all 8,540 scripted runs and 180 live runs replayed
-identically. The stress figures above were measured before the fix.
+CI had found a race that the original stress run missed: when identical requests reached execution together, the losing worker
+could crash on a duplicate ledger entry, although the action still ran only once. The ledger test above now covers it. The
+same test against the engine from before the fix made 3 of 2,400 requests fail, so it can detect the defect.
+
+The figures from before the fix are kept in `benchmarks/results/history/`. Do not read the change in speed as an effect of
+the fix. The machine is a shared laptop, and its load differed.
 
 Throughput does not rise with more workers, because SQLite serializes writes and Python threads share one interpreter.
 
@@ -244,7 +302,10 @@ results that do not favour AgentSentinel:
 
 ## Not measured
 
-- Any public benchmark, such as AgentDojo. Our scenarios are not a substitute.
-- Larger or hosted models, and attackers who adapt to the defence.
+- Any public benchmark, such as AgentDojo. Its tasks use email, banking, travel and chat tools. Our rules exist only for incident
+  response, so a genuine run needs new rules for each suite and a model that can solve the tasks. Our scenarios are not a
+  substitute.
+- Models above 3B parameters. A 7B model does not fit in this laptop's free memory, and the hosted model that was available
+  needed paid credits. Also not measured: attackers who adapt to the defence.
 - Real human approvers. The benchmark's reviewer always knows the right answer.
 - Investigation time saved, compared with human operators.

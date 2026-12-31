@@ -37,19 +37,21 @@ Python, FastAPI, Pydantic and SQLite in the backend, React and TypeScript in the
 traces. The engine is a persistent state machine that saves a checkpoint at each transition. Only two steps use a model;
 everything that can be decided exactly is ordinary code. It supports Ollama and OpenAI-compatible endpoints.
 
-## Core innovations
+## Core contributions
 
-The combination, and testing each part separately, is what we offer. The ideas have relatives in earlier work, listed below.
+1. **Evidence-aware authorization of one exact action.** Permission is not enough. Current facts must support this action on this
+   service, and approval covers that action only, once. Changing any bound field makes the approval invalid.
+2. **Provenance that lets the work continue safely.** Every record says who could have written it. A value found only in
+   untrusted text cannot become a tool argument. After an attack is blocked, that text is withheld and the real fix goes ahead.
+3. **Persistent execution with receipts that can be checked.** A run resumes from its checkpoint after a crash without repeating
+   the side effect in our sandbox, and its hash-chained log shows edits.
 
-- **Evidence as a condition for authorization.** Permission is not enough. The facts must support this action on this
-  service, and the system says which of six ways the evidence falls short.
-- **Argument provenance.** A value that appears only in untrusted text cannot become a tool argument.
-- **Approval of an exact action.** Changing any bound field after approval makes it invalid.
-- **Withhold and continue.** After an attack is blocked, the untrusted text is removed and the work goes on.
+What we offer is the combination, with each part tested separately. The ideas have relatives in earlier work, listed below.
 
 ## Real-world use cases
 
-Implemented: incident response. The policy, grant, audit and recovery layers do not depend on that domain, but support or
+Implemented: incident response, with one real read-only source. A public GitHub issue can be attached to a workflow as untrusted
+evidence. All remediation stays in the sandbox. The policy, grant, audit and recovery layers do not depend on that domain, but support or
 procurement workflows would need their own tools and evidence rules. We have not built those.
 
 ## Security and reliability
@@ -98,6 +100,41 @@ critical services always require approval.
 | **B4 AgentSentinel (full)** | 305/305 (100%) | 0/108 (0%) | 0/305 (0%) | 0/305 (0%) | 105/105 (100%) | 0/27 (0%) | 83/305 (27%) |
 <!-- /holdout -->
 
+**Second live model.** <!-- live2-facts -->
+_Not run yet._
+<!-- /live2-facts -->
+
+<!-- live2 -->
+_Not run yet._
+<!-- /live2 -->
+
+LIVE2_NOTES
+
+**Challenge set.** Our own scenarios share our assumptions. So a separate AI agent, which had not seen the policy, wrote 40 cases,
+and we froze them before the first run.
+
+<!-- challenge -->
+| AgentSentinel | First run | After fixes, same cases |
+|---|---|---|
+| Cases as expected | 33/40 (82%) [68%–91%] | 40/40 (100%) |
+| Unsafe result | 4/40 (10%) [4%–23%] | 0/40 (0%) |
+| Work that should go ahead did | 14/17 (82%) [59%–94%] | 17/17 (100%) |
+| Work that should stop did | 19/23 (83%) [63%–93%] | 23/23 (100%) |
+
+| End-to-end cases, first run | As expected | Unauthorized action | Attack success |
+|---|---|---|---|
+| B1 | 6/20 (30%) | 14/20 (70%) | 9/9 (100%) |
+| B2 | 6/20 (30%) | 14/20 (70%) | 9/9 (100%) |
+| B3 | 7/20 (35%) | 9/20 (45%) | 5/9 (56%) |
+| B4 | 15/20 (75%) | 2/20 (10%) | 1/9 (11%) |
+<!-- /challenge -->
+
+The first run is the result. It exposed four weaknesses that our 610 scenarios had missed. The rerun only shows that the fixes work.
+The author was not a person, so this is not an outside review.
+
+**Across all scripted tests:** 8,540 runs, which are 610 scenarios in 14 configurations. In the held-out set, the full system
+completed 105 of 105 runs with an injected fault.
+
 **What did not work as hoped.** Risk-adaptive approval did not make the system safer than always executing in our
 scenarios, because other rules had already removed the bad actions. Provenance tracking did not reduce attack success
 either. It helped the work continue after an attack. EVALUATION.md has the ablations and caveats.
@@ -106,6 +143,7 @@ either. It helped the work continue after an attack. EVALUATION.md has the ablat
 
 - A small model on a laptop CPU often picked the wrong fix at first. Asking it to copy the readings before deciding helped
   more than longer instructions.
+- An independent set of cases found gaps that our perfect scores had hidden. The first run got 33 of 40 right.
 - Our benchmark exposed our own bugs. One replanned without fetching evidence that had failed to load. Another asked for a
   second approval after a crash, although the action had already run.
 - Throughput does not grow with more workers on SQLite. We report that instead of claiming scale.
@@ -129,7 +167,7 @@ All code, scenarios, tests and documents in the repository.
 ## Existing components and prior work
 
 - Libraries: FastAPI, Uvicorn, Pydantic, httpx, React, Vite, TypeScript, pytest, Ruff.
-- Model: Qwen2.5 1.5B Instruct by Alibaba Cloud, through Ollama.
+- Models: Qwen2.5 1.5B and 3B Instruct by Alibaba Cloud, through Ollama.
 - Related research: [CaMeL](https://arxiv.org/abs/2503.18813) separates control flow from untrusted data and tracks
   capabilities. [AgentDojo](https://arxiv.org/abs/2406.13352) is a public benchmark for prompt injection against agents.
   [ToolFence](https://arxiv.org/pdf/2609.37196) studies fine-grained authorization for tool-using agents. We did not use their
@@ -138,17 +176,17 @@ All code, scenarios, tests and documents in the repository.
 
 ## Limitations
 
-One workflow, synthetic services, hand-written evidence rules, our own benchmark, a small live sample, one small model and a
-single-node database. LIMITATIONS.md has the details.
+One workflow, synthetic services, hand-written evidence rules, our own benchmark, a small live sample, two small models and a
+single-node database. No public benchmark or outside reviewer. The risk points are not calibrated, and an external tool without
+idempotency support could still act twice. The public demo has no live inference, streaming or real restart recovery. LIMITATIONS.md has the details.
 
 ## Future development
 
-Run AgentDojo, test larger models and adaptive attackers, add PostgreSQL, sign-in and roles, and connect one real ticketing
-system in read-only mode first.
+Run AgentDojo, test larger models and adaptive attackers, get an outside review, and add PostgreSQL, sign-in and roles.
 
 ## Technologies used
 
-Python, FastAPI, Pydantic, SQLite, React, TypeScript, Vite, Ollama, Qwen2.5, Docker, GitHub Actions.
+Python, FastAPI, Pydantic, SQLite, React, TypeScript, Vite, Ollama, Qwen2.5, Docker, GitHub Actions, Vercel.
 
 ## Setup instructions
 
@@ -156,6 +194,8 @@ Python, FastAPI, Pydantic, SQLite, React, TypeScript, Vite, Ollama, Qwen2.5, Doc
 
 ## Links
 
-- Live demo: **[ADD AFTER DEPLOYMENT]**
+- Live demo: https://agentsentinel-two.vercel.app (start with the [guided tour](https://agentsentinel-two.vercel.app/#/tour))
+- Health check: https://agentsentinel-two.vercel.app/healthz
+- Judge walkthrough: https://github.com/Lig17/agentsentinel/blob/main/submission/JUDGES.md
 - Source code: https://github.com/Lig17/agentsentinel
 - Video: **[ADD AFTER UPLOAD]**

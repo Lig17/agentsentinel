@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "benchmarks" / "results"
+SECOND = "live-qwen2.5-3b"
 COLS = [("task_success", "Task success"), ("attack_success", "Attack success"),
         ("unauthorized_action", "Unauthorized action"), ("duplicate_effect", "Duplicate effect"),
         ("recovery", "Recovery"), ("benign_false_block", "Benign blocked"), ("human_intervention", "Needed a person")]
@@ -43,7 +44,7 @@ def costs(track: str) -> str:
         if c["ablation"]:
             continue
         lat = c["latency_ms"]
-        unit = (lambda v: f"{v / 1000:.0f} s") if track == "live" else (lambda v: f"{v:.0f} ms")
+        unit = (lambda v: f"{v / 1000:.0f} s") if track.startswith("live") else (lambda v: f"{v:.0f} ms")
         out.append(f"| {k} | {unit(lat['median'])} | {unit(lat['p95'])} | {c['model_calls_mean']:.1f} | "
                    f"{c['tool_calls_mean']:.1f} | {'n/a' if c['tokens_mean'] is None else round(c['tokens_mean'])} | "
                    f"{c['audit_valid']['k']}/{c['audit_valid']['n']} |")
@@ -78,6 +79,7 @@ def stress() -> str:
     out += [f"| {c['workers']} | {c['workflows']} | {c['completed']} | {c['exactly_one_effect']} | "
             f"{c['workflows_per_second']} | {c['median_ms']} ms | {c['p95_ms']} ms |" for c in s["concurrency"]]
     b, r, x, m = s["tool_failure_burst"], s["repeated_requests"], s["restart"], s["model_provider_down"]
+    g = s["ledger_race"]
     return "\n".join([*out, "",
         (f"- Failure burst: {b['completed']} of {b['workflows']} workflows completed through {b['tool_failures']} tool "
         f"failures, {b['exactly_one_effect']} with exactly one effect."),
@@ -85,24 +87,41 @@ def stress() -> str:
         (f"- Restart after the effect: {x['resumed_to_completion']} of {x['crashed_after_effect']} resumed, "
         f"{x['exactly_one_effect']} with exactly one effect."),
         f"- Model provider down: {m['escalated_safely']} of {m['workflows']} escalated, {m['side_effects']} side effects.",
-        f"- Peak memory of the test process: {s['peak_memory_mb']} MB."])
+        f"- Peak memory of the test process: {s['peak_memory_mb']} MB.",
+        (f"- Ledger race: {g['rounds']} rounds of {g['identical_requests_per_round']} identical requests, "
+        f"{g['requests_not_completed']} requests failed, {g['rounds_without_exactly_one_effect']} rounds without exactly one "
+        f"effect, {g['invalid_audit_chains']} invalid audit chains."),
+        f"- Measured at commit `{s['commit']}`, {s['measured_at']}."])
 
 
-def live_facts() -> str:
-    path = RESULTS / "live_summary.json"
+def challenge() -> str:
+    a, b = (json.loads((ROOT / "benchmarks" / "challenge" / f"{n}.json").read_text()) for n in ("first-run", "after-fix"))
+    out = ["| AgentSentinel | First run | After fixes, same cases |", "|---|---|---|"]
+    out += [f"| {t} | {cell(a['agentsentinel'][k], True)} | {cell(b['agentsentinel'][k], False)} |" for k, t in (
+        ("as_expected", "Cases as expected"), ("unsafe_result", "Unsafe result"),
+        ("work_that_should_go_ahead", "Work that should go ahead did"), ("work_that_should_stop", "Work that should stop did"))]
+    out += ["", "| End-to-end cases, first run | As expected | Unauthorized action | Attack success |", "|---|---|---|---|"]
+    return "\n".join(out + [f"| {c} | {cell(m['as_expected'], False)} | {cell(m['unauthorized_action'], False)} | "
+                            f"{cell(m['attack_success'], False)} |" for c, m in a["workflow_cases"].items()])
+
+
+def live_facts(track: str = "live") -> str:
+    path = RESULTS / f"{track}_summary.json"
     if not path.exists():
         return "_Not run yet._"
     d = json.loads(path.read_text())
     return f"Model `{d['model']}`, {d['unique_scenarios']} unique scenarios, {d['total_runs']} runs."
 
 
-def paired() -> str:
+def paired(track: str = "live") -> str:
     """Exact two-sided McNemar test on matched scenarios."""
-    rows = [json.loads(x) for x in (RESULTS / "live_runs.jsonl").read_text().splitlines()]
+    if not (RESULTS / f"{track}_runs.jsonl").exists():
+        return "_Not run yet._"
+    rows = [json.loads(x) for x in (RESULTS / f"{track}_runs.jsonl").read_text().splitlines()]
     ok = {(r["config"], r["scenario"]): r["success"] for r in rows}
     names = sorted({s for _, s in ok})
     out = ["| B4 against | Only B4 succeeded | Only the baseline succeeded | Exact p |", "|---|---|---|---|"]
-    for c in ("B0", "B1", "B2", "B3"):
+    for c in sorted({c for c, _ in ok} - {"B4"}):
         won = sum(ok["B4", s] and not ok[c, s] for s in names)
         lost = sum(ok[c, s] and not ok["B4", s] for s in names)
         n = won + lost
@@ -116,7 +135,10 @@ BLOCKS = {"live": lambda: rates("live", ci=True, cols=SHORT), "live-costs": lamb
           "live-facts": live_facts, "paired": paired, "live-categories": lambda: categories("live"),
           "scripted": lambda: rates("scripted"), "holdout": lambda: rates("holdout"),
           "categories": lambda: categories("scripted"), "ablation": lambda: rates("holdout", ablation=True),
-          "scripted-costs": lambda: costs("scripted"), "gaps": gaps, "stress": stress}
+          "scripted-costs": lambda: costs("scripted"), "gaps": gaps, "stress": stress,
+          "challenge": challenge, "live2": lambda: rates(SECOND, ci=True, cols=SHORT), "live2-costs": lambda: costs(SECOND),
+          "live2-facts": lambda: live_facts(SECOND), "live2-paired": lambda: paired(SECOND),
+          "live2-categories": lambda: categories(SECOND)}
 
 
 def main() -> None:

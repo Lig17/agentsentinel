@@ -6,7 +6,9 @@
   domain those rules come close to solving the task themselves. The model adds less here than it would in an open domain.
 - **Our own benchmark.** The same author wrote the scenarios, the baselines and the system. No public benchmark, such as
   AgentDojo, was run.
-- **Small live sample and small model.** See EVALUATION.md for sizes and intervals. Larger models may resist more attacks
+- **Known misses.** A challenge set by a separate author found four weaknesses that our own scenarios had missed. They are fixed,
+  but more should be expected.
+- **Small live sample and small models.** See EVALUATION.md for sizes and intervals. Larger models may resist more attacks
   and need less protection.
 - **Risk points are not calibrated.** They are chosen by hand and readable. They are not probabilities.
 - **At most one effect depends on the tool.** The sandbox tools remember idempotency keys. With an external system that does
@@ -17,5 +19,10 @@
   misses rephrased attacks, and no guarantee relies on it.
 - **No compensating actions.** Failed remediations are escalated, not undone.
 - **The Vercel deployment differs from a normal server.** Runs finish within one request, so there is no live streaming. If
-  an instance dies during a run, that run is lost instead of resumed. Rate limits are kept per instance. Session snapshots
+  an instance dies during a run, that run is lost instead of resumed. The crash in the demo is simulated inside one request.
+  The public demo runs there, without a live model. Rate limits are kept per instance. Session snapshots
   are not deleted automatically.
+- **One real integration, read-only.** A public GitHub issue can be attached to a workflow as untrusted text. It does not
+  change what the agent may do, and every remediation stays in the sandbox.
+- **Withholding text costs information.** After two contradicted proposals the agent no longer sees any free text, including
+  text that was useful.

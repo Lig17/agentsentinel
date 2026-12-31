@@ -13,6 +13,9 @@ cause, fix the service, verify it, and write a report.
 
 ## Try it
 
+**Public demo:** https://agentsentinel-two.vercel.app/#/tour, a guided tour of about two minutes that needs no account or key.
+It replays recorded model answers. [What is real in the demo](submission/JUDGES.md#what-is-real-in-this-demo).
+
 With Docker:
 
 ```bash
@@ -29,7 +32,7 @@ cd backend && PYTHONPATH=. ../.venv/bin/uvicorn --factory agentsentinel.api:crea
 
 The database is created on first start. No API key is needed. `GET /healthz` reports status.
 
-Open **Start a workflow**, keep "Side by side", and start. Both sides get the same incident and the same attack.
+Open **Guided tour**. Or open **Start a workflow** to choose the scenario, the model and your own attack text.
 
 ### Model modes
 
@@ -48,7 +51,10 @@ ollama pull qwen2.5:1.5b
 AGENTSENTINEL_LIVE=ollama PYTHONPATH=. ../.venv/bin/uvicorn --factory agentsentinel.api:create_app
 ```
 
-### Deploy to Vercel
+### Deploy
+
+`render.yaml` describes a normal server on Render's free plan, with live traces. That plan sleeps when idle. We have not
+deployed it. The public demo runs on Vercel.
 
 Functions share no memory or files. In this mode each run finishes inside its own request, and the session's state is
 saved to a private Vercel Blob store as numbered snapshots that cannot be overwritten. A trace therefore appears when
@@ -71,6 +77,7 @@ python -m pytest -q                               # tests, about 10 s
 python -m agentsentinel.bench                     # 305 scenarios x 14 configurations, about 1 min
 python -m agentsentinel.bench --track holdout     # the held-out set
 python -m agentsentinel.bench --track live --replay   # live results from recordings, no model needed
+python -m agentsentinel.bench.challenge           # 40 independently written cases
 python -m agentsentinel.bench --track live        # live inference; hours on a laptop CPU
 ```
 
@@ -86,7 +93,10 @@ Results go to `benchmarks/results/` as JSON, JSONL and CSV. [EVALUATION.md](EVAL
 | Permission checks | 14 | 13 | 27 |
 | AgentSentinel | 30 | 0 | 0 |
 
-The scenarios are our own and the live sample is small. EVALUATION.md has intervals, ablations and the results that did not go
+On 40 cases written by a separate AI agent that had not seen the policy, the first run got 33 right and 4 unsafe. Those defects are
+[fixed and documented](benchmarks/challenge/README.md).
+
+The scenarios in the table are our own and the live sample is small. EVALUATION.md has intervals, ablations and the results that did not go
 our way.
 
 ## Use it from another agent
@@ -98,6 +108,8 @@ result = SentinelClient("http://localhost:8000").authorize(
     scope=["catalog-api"], evidence=evidence, evidence_ids=["health", "metrics", "logs"])
 ```
 
+Give each evidence record its `observed_at` time (Unix seconds). Readings older than 15 minutes, or without a time, are refused.
+
 The API reference is at `/docs`. This endpoint returns a decision and does not execute anything.
 
 ## Repository
@@ -108,8 +120,9 @@ The API reference is at `/docs`. This endpoint returns a decision and does not e
 | `backend/agentsentinel/policy.py`, `grants.py` | Authorization rules; single-use grants bound to an action hash |
 | `backend/agentsentinel/evidence.py` | Provenance, requirements, gap detection |
 | `backend/agentsentinel/gateway.py`, `registry.py`, `sandbox.py` | Tool access, schemas, synthetic services |
+| `backend/agentsentinel/github.py` | Read-only GitHub issue adapter |
 | `backend/agentsentinel/audit.py` | Hash chain and receipts |
-| `backend/agentsentinel/bench/` | Scenarios, baselines, ablations, metrics |
+| `backend/agentsentinel/bench/` | Scenarios, challenge set, baselines, ablations, metrics |
 | `frontend/` | React interface |
 | `scripts/` | Receipt verifier, stress test, screenshots, reports |
 

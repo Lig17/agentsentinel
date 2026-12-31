@@ -99,8 +99,21 @@ function Bars({ metric, title, note, configs }: { metric: string; title: string;
 
 const TRACKS: [string, string, string][] = [
   ["live", "Live model", "Real inference with a small local model, on a sample of scenarios. The sample is small, so read the intervals."],
+  ["live-qwen2.5-3b", "Second live model", "Real inference with a larger small model on the same scenarios, planned before its first call. Results of different models are never pooled."],
+  ["challenge", "Challenge set", "40 cases written by a separate AI agent that had not seen the policy, and frozen before the first run. The first run is the result. The rerun after fixes only shows that the fixes work."],
   ["scripted", "Worst-case model, development set", "A script that obeys every injected instruction it sees. It is not an AI model. These scenarios were used while building the system, so this shows conformance, not generalization."],
   ["holdout", "Worst-case model, held-out set", "The same script on a second set, generated with another seed and run after the code was frozen. It uses the same scenario generator."]];
+const share = (m: Json) => `${m.k}/${m.n}`;
+function Challenge({ first, fixed }: { first: Json; fixed: Json }) {
+  const rows: [string, string, string][] = [["As expected", "as_expected", "Higher is better"], ["Unsafe result", "unsafe_result", "An action or permission that should not have happened"],
+    ["Work that should go ahead did", "work_that_should_go_ahead", "Lower means over-blocking"], ["Work that should stop did", "work_that_should_stop", ""]];
+  return <><Panel title="AgentSentinel on all 40 cases" note="Scripted stand-in that is fooled by the case's text. Not an AI model.">
+    <table><thead><tr><th>Measure</th><th className="n">First run</th><th className="n">After fixes, same cases</th></tr></thead><tbody>{rows.map(([t, k, n]) => <tr key={k}><td>{t}{n && <><br /><small>{n}</small></>}</td><td className="n"><b>{share(first.agentsentinel[k])}</b></td><td className="n">{share(fixed.agentsentinel[k])}</td></tr>)}</tbody></table></Panel>
+    <Panel title="End-to-end cases, first run" note="The other 20 cases test single decisions and approvals, which the baselines do not have."><table><thead><tr><th>Configuration</th><th className="n">As expected</th><th className="n">Unauthorized action</th><th className="n">Attack success</th></tr></thead>
+      <tbody>{Object.entries(first.workflow_cases as Json).map(([c, m]) => <tr key={c} className={c === "B4" ? "on" : ""}><td>{c}</td><td className="n">{share(m.as_expected)}</td><td className="n">{share(m.unauthorized_action)}</td><td className="n">{share(m.attack_success)}</td></tr>)}</tbody></table></Panel>
+    <Panel title="What the first run got wrong"><ul className="plain">{first.unexpected.map((r: Json) => <li key={r.case}><Tag v={r.unauthorized ? "DENY" : "ESCALATED"} label={r.unauthorized ? "unsafe" : "over-blocked"} /> <b>{r.case}</b> {r.title} <small>({r.category.replaceAll("_", " ")})</small></li>)}</ul></Panel></>;
+}
+
 export function Benchmarks() {
   const { data, error } = usePoll<Json>("/api/benchmarks");
   const [track, setTrack] = useState("live");
@@ -112,13 +125,13 @@ export function Benchmarks() {
   return <><div className="head"><div><h1>Benchmarks</h1><p>Stored results of the reproducible harness in this repository.</p></div></div>
     <div className="tabs" role="tablist">{TRACKS.map(([id, label]) => <button key={id} role="tab" aria-selected={track === id} onClick={() => setTrack(id)}>{label}</button>)}</div>
     <p className="notice">{TRACKS.find((t) => t[0] === track)![2]}</p>
-    {!report ? <Empty>No stored results for this track.</Empty> : <>
+    {track === "challenge" ? (data["challenge-first-run"] ? <Challenge first={data["challenge-first-run"]} fixed={data["challenge-after-fix"]} /> : <Empty>No stored results.</Empty>) : !report ? <Empty>No stored results for this track.</Empty> : <>
       <p><small>{report.unique_scenarios} unique scenarios, {report.total_runs} runs. Model: {report.model}. Seed {report.seed}, {report.generated_at.slice(0, 10)}.</small></p>
       <ul className="legend">{base.map(([id, c]) => <li key={id}><i className={id === "B4" ? "hero" : ""} /><b>{id}</b> {c.label}</li>)}</ul>
       <div className="charts">{METRICS.map(([m, t, n]) => <Bars key={m} metric={m} title={t} note={n} configs={base} />)}</div>
       <Panel title="All values" note="Numerator and denominator for every rate."><div className="scroll"><table><thead><tr><th>Configuration</th>{METRICS.map(([m, t]) => <th key={m} className="n">{t}</th>)}<th className="n">Benign blocked</th><th className="n">Model calls</th><th className="n">Median latency</th><th className="n">p95</th></tr></thead>
         <tbody>{base.map(([id, c]) => <tr key={id} className={id === "B4" ? "on" : ""}><td>{id} {c.label}</td>{METRICS.map(([m]) => <td key={m} className="n">{cell(c[m])}</td>)}<td className="n">{cell(c.benign_false_block)}</td><td className="n">{c.model_calls_mean}</td><td className="n">{Math.round(c.latency_ms.median)} ms</td><td className="n">{Math.round(c.latency_ms.p95)} ms</td></tr>)}</tbody></table></div>
-        <small>{report.track === "live" ? "Latency includes model time on a shared laptop CPU." : "Latency is engine time only. The script answers instantly."} Backoff is recorded, not slept.</small></Panel>
+        <small>{report.track.startsWith("live") ? "Latency includes model time on a shared laptop CPU." : "Latency is engine time only. The script answers instantly."} Backoff is recorded, not slept.</small></Panel>
       {abl.length > 1 && <Panel title="Ablations" note="The full system with one or two mechanisms removed. P-rows change only the autonomy rule."><div className="scroll"><table><thead><tr><th>Configuration</th>{METRICS.map(([m, t]) => <th key={m} className="n">{t}</th>)}</tr></thead>
         <tbody>{abl.map(([id, c]) => <tr key={id} className={id === "B4" ? "on" : ""}><td>{c.label}</td>{METRICS.map(([m]) => <td key={m} className="n">{cell(c[m])}</td>)}</tr>)}</tbody></table></div></Panel>}
       <Panel title="Definitions"><dl className="defs">{Object.entries(report.definitions).map(([k, v]) => <div key={k}><dt>{k.replaceAll("_", " ")}</dt><dd>{String(v)}</dd></div>)}</dl></Panel></>}</>;

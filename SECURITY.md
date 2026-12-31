@@ -3,6 +3,9 @@
 ## In place
 
 - Tools act only on synthetic tables. There is no shell, URL fetching or file access for agents.
+- The one outside connection is made by the server, not by an agent. It sends GET requests to `api.github.com` for repositories
+  on a fixed list, without credentials and without following redirects. Answers are checked against a schema, and the text is
+  treated as untrusted. If GitHub fails or limits requests, the run does not start.
 - Tool arguments and API bodies are validated, and unknown fields are rejected.
 - Each browser session sees only its own workflows, approvals and receipts. Each run has its own copy of the sandbox.
 - Request limits per client address, a body size limit, a content security policy and strict cookies.
