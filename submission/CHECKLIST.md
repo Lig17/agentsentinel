@@ -9,7 +9,7 @@ VERIFIED means that it was run and checked for this release. [TEST_REPORT.md](TE
 | Fresh clone installs, builds, starts and passes tests | VERIFIED | TEST_REPORT.md |
 | Continuous integration | VERIFIED | GitHub Actions on the release commit |
 | Container with a read-only filesystem and no capabilities | VERIFIED | TEST_REPORT.md |
-| Public demo, seven scenarios, approvals, audit, session isolation | VERIFIED | Checked from fresh sessions |
+| Public demo, seven scenarios, approvals, audit, session isolation | VERIFIED | Checked from fresh sessions; final deployment in the release notes |
 | Live benchmark, `qwen2.5:1.5b` | VERIFIED | 36 scenarios, 180 runs, replays identically |
 | Live benchmark, `qwen2.5:3b` | VERIFIED | 36 scenarios, 144 runs |
 | Scripted benchmarks | VERIFIED | 8,540 runs reproduce |
