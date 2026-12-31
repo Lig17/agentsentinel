@@ -61,6 +61,7 @@ def test_daily_and_visitor_limits(hosted, monkeypatch, tmp_path):
     with TestClient(create_app(str(tmp_path / "t.db"), str(tmp_path / "none.jsonl"))) as c:
         codes = [run(c) for _ in range(4)]
         assert [r.status_code for r in codes] == [201, 201, 409, 429]
+        assert [wait(c, r.json()["id"])["state"] for r in codes[:2]] == ["COMPLETED"] * 2
         assert all("replay still works" in r.json()["detail"] for r in codes[2:])
         assert c.post("/api/workflows", json={"scenario": "clean", "provider": "simulated"}).status_code == 201
 
