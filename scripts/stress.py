@@ -152,7 +152,7 @@ def main() -> None:
         out["peak_memory_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)
         out["ledger_race"] = ledger_race(folder, int(sys.argv[1]) if len(sys.argv) > 1 else 200)
     out["peak_memory_with_race_test_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)
-    out["commit"] = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+    out["commit"] = subprocess.run(["git", "rev-parse", "--short", "HEAD"], check=False, capture_output=True, text=True).stdout.strip()
     out["measured_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     out["load_average_at_start"] = load
     out["cpu_count"] = os.cpu_count()

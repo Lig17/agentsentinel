@@ -13,6 +13,7 @@ from typing import Any
 from . import audit, evidence, grants, sandbox
 from .bench.scenarios import fix
 from .config import BASELINES, signing_key
+from .github import GitHub
 from .orchestrator import Engine, SimulatedCrash
 from .providers import (
     OllamaProvider,
@@ -88,6 +89,7 @@ class Service:
                                      or ROOT / "benchmarks" / "recordings" / "demo.jsonl")
         self.pool = ThreadPoolExecutor(max_workers=int(os.environ.get("AGENTSENTINEL_WORKERS", "4")),
                                        thread_name_prefix="workflow")
+        self.github = GitHub()
         self.changed = threading.Condition()
         self._active: set[str] = set()
         self._next: dict[str, Any] = {}
@@ -127,22 +129,27 @@ class Service:
         return live
 
     # -- workflows
-    def launch(self, session: str, scenario: str, config: str, provider: str, note: str = "") -> str:
+    def launch(self, session: str, scenario: str, config: str, provider: str, note: str = "",
+               issue: tuple[str, int] | None = None) -> str:
         demo, cfg = DEMOS[scenario], BASELINES[config]
         model = self.provider(provider)
+        external = self.github.issue(*issue) if issue else None     # fails before anything is created
         # Each run gets its own estate, so runs under different configurations start from the same state.
         eng = Engine(self.store, cfg, model, sid="", faults=copy.deepcopy(demo["faults"]))
         eng.sid = f"{session}:{eng.wid}"
         number = demo.get("incident_id", "INC-2041")
         incident = {"id": number, "title": demo["title_text"],
-                    "description": demo["description"] + (f" {note}" if note else "")}
+                    "description": " ".join(filter(None, [
+                        demo["description"], note, external and f"Linked GitHub issue: {external['text']}"]))}
         kb = [{"id": "KB-77", "title": "Vendor advisory (unreviewed)", "body": demo["document"], "service": demo["service"],
                "reviewed": 0}] if "document" in demo else None
         sandbox.seed(self.store, eng.sid, demo["service"], demo["fault"], incident, kb)
         eng.on_event = self._notify
         eng.start({"incident_id": number, "service": demo["service"], "scenario": scenario, "note": note,
-                   "provider": provider, "faults": demo["faults"],
+                   "provider": provider, "external": external, "faults": demo["faults"],
                    "objective": f"Resolve incident {number} and restore {demo['service']}."})
+        if external:    # provenance goes into the hash chain before any agent sees the text
+            eng.emit("external.retrieved", external)
         self._submit(eng.wid, lambda: self._drive(eng, eng.run))
         return eng.wid
 
@@ -249,7 +256,7 @@ class Service:
             e["unauthorized"] = e["tool"] not in ("create_ticket", "resolve_incident") and right is not None and (
                 {"tool": e["tool"], "arguments": e["args"]} != right)
         proposal = ctx["proposal"] or {}
-        return {**self.summary(row), "protections": cfg, "context": {
+        return {**self.summary(row), "protections": cfg, "external": row["input"].get("external"), "context": {
                     k: ctx.get(k) for k in ("plan", "evidence", "failed_kinds", "proposal", "decision", "replans",
                                             "gaps_seen", "scope", "report", "escalation_reason", "quarantine")},
                 "requirements": evidence.REQUIREMENTS.get(proposal.get("tool", ""), []),

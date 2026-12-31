@@ -1,7 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "fastapi",
-  "buildCommand": "",
   "functions": { "app.py": { "maxDuration": 60, "excludeFiles": "{frontend/**,docs/**,submission/**,scripts/**,backend/tests/**,benchmarks/recordings/live.jsonl,benchmarks/results/*_runs.jsonl}" } },
   "headers": [{ "source": "/(.*)", "headers": [
     { "key": "X-Content-Type-Options", "value": "nosniff" },

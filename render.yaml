@@ -1,0 +1,11 @@
+# Render blueprint: a persistent server with live streaming. The free plan sleeps after 15 idle minutes and has no
+# disk, so sessions are lost when it sleeps. https://render.com/docs/free
+services:
+  - type: web
+    name: agentsentinel
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - {key: AGENTSENTINEL_SECRET, generateValue: true}
+      - {key: AGENTSENTINEL_SECURE_COOKIE, value: "1"}

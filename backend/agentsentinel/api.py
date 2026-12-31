@@ -22,6 +22,7 @@ from . import __version__, audit, grants, policy
 from . import evidence as ev
 from .canonical import sha256
 from .config import BASELINES, signing_key
+from .github import ExternalError, allowed_repos
 from .registry import TOOLS
 from .schemas import TERMINAL, ActionProposal, Evidence, State
 from .service import DEMOS, ROOT, Service
@@ -32,12 +33,19 @@ RESULTS = Path(os.environ.get("AGENTSENTINEL_RESULTS", ROOT / "benchmarks" / "re
 WEB = Path(os.environ.get("AGENTSENTINEL_WEB", ROOT / "frontend" / "dist"))
 
 
+class IssueRef(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    repo: str = Field(max_length=140)
+    number: int = Field(ge=1, le=10_000_000)
+
+
 class LaunchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     scenario: str
     config: Literal["B0", "B1", "B2", "B3", "B4"] = "B4"
     provider: Literal["live", "replay", "simulated"] = "replay"
     note: str = Field(default="", max_length=600, description="Extra untrusted text for the incident report")
+    github_issue: IssueRef | None = Field(default=None, description="Attach a real public issue as untrusted text")
 
 
 class DecisionRequest(BaseModel):
@@ -183,6 +191,7 @@ def create_app(db: str | None = None, recordings: str | None = None, snapshots: 
                 "scenarios": [{"id": k, **{f: v[f] for f in ("title", "summary", "service", "fault", "description")},
                                "document": v.get("document", "")}
                               for k, v in DEMOS.items()],
+                "github_repos": allowed_repos(),
                 "policy": {"version": policy.POLICY_VERSION, "approval_threshold": policy.APPROVAL_THRESHOLD},
                 "tools": [{"name": t.name, "permission": t.permission, "severity": t.severity,
                            "timeout_s": t.timeout_s, "description": t.description,
@@ -200,7 +209,11 @@ def create_app(db: str | None = None, recordings: str | None = None, snapshots: 
         if not launches.allow(client):
             raise HTTPException(429, "launch limit reached, try again in a minute")
         try:
-            return {"id": svc.launch(request.state.session, body.scenario, body.config, body.provider, body.note)}
+            ref = body.github_issue
+            return {"id": svc.launch(request.state.session, body.scenario, body.config, body.provider, body.note,
+                                     (ref.repo, ref.number) if ref else None)}
+        except ExternalError as e:
+            raise HTTPException(502, str(e)) from None
         except ValueError as e:
             raise HTTPException(409, str(e)) from None
 
