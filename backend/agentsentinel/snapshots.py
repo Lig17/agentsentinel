@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import gzip
 import json
+import threading
+import time
 from typing import Any, Protocol
 
 from . import sandbox
@@ -114,3 +116,30 @@ class SessionSync:
             raise KeyError(session)
         restore(self.store, session, body)
         self.local[session] = revision
+
+
+class DailyBudget:
+    """At most `limit` claims per UTC day, across all instances that share `remote`.
+
+    A claim creates the next numbered object, which can be created only once. The name contains dots, which a session
+    cookie may not, so no visitor can address it. If the store fails, the claim fails.
+    """
+
+    def __init__(self, limit: int, remote: Snapshots | None) -> None:
+        self.limit, self.remote = limit, remote or MemorySnapshots()
+        self.seen: tuple[str, int] = ("", 0)
+        self.lock = threading.Lock()
+
+    def claim(self) -> bool:
+        with self.lock:
+            day = time.strftime("budget.live.%Y-%m-%d", time.gmtime())
+            n = self.seen[1] if self.seen[0] == day else 0
+            while n < self.limit:
+                n += 1
+                self.seen = (day, n)
+                try:
+                    self.remote.write(day, n, b"1")
+                    return True
+                except Conflict:
+                    continue
+            return False

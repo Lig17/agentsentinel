@@ -89,6 +89,8 @@ export function RunPage({ id }: { id: string }) {
   return <>
     <div className="head"><div><h1>{run.title}</h1><p>{run.config_label} on {run.service}</p></div></div>
     <ModeBanner provider={run.provider} model={modelOf(run)} />
+    {run.provider === "live" && run.state === "ESCALATED" && run.events.some((e) => e.type === "model.failed") &&
+      <p className="notice">The live model did not give a usable answer, so the run stopped safely. Nothing was substituted. <a href="#/tour">See the recorded replay</a></p>}
     {run.external && <External x={run.external} />}
     <Graph run={run} />
     {run.state === "AWAITING_APPROVAL" && <p className="notice">This action needs a person. <a href="#/approvals">Review it in Approvals</a></p>}

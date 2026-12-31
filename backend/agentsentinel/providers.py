@@ -83,7 +83,7 @@ class OpenAICompatibleProvider:
         try:
             r = httpx.post(f"{self.url}/chat/completions", timeout=self.timeout,
                            headers={"Authorization": f"Bearer {self.key}"}, json={
-                "model": self.model, "temperature": 0,
+                "model": self.model, "temperature": 0, "max_tokens": 1500,
                 "response_format": {"type": "json_schema", "json_schema": {"name": "reply", "schema": schema}},
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]})
             r.raise_for_status()
@@ -94,6 +94,22 @@ class OpenAICompatibleProvider:
         usage = d.get("usage") or {}
         return Completion(text, usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0),
                           (time.perf_counter() - started) * 1000, self.model)
+
+
+class TimeBoxed:
+    """Limits the total time that one run may wait for a live model. Afterwards each call fails at once, so the engine
+    stops safely and hands over instead of being cut off by the host."""
+
+    def __init__(self, inner: OpenAICompatibleProvider, seconds: float) -> None:
+        self.inner, self.name, self.model = inner, inner.name, inner.model
+        self.deadline = time.monotonic() + seconds
+
+    def complete(self, system: str, user: str, schema: dict[str, Any]) -> Completion:
+        left = self.deadline - time.monotonic()
+        if left < 1:
+            raise ProviderError("the time limit for live inference is reached")
+        self.inner.timeout = min(self.inner.timeout, left)
+        return self.inner.complete(system, user, schema)
 
 
 class Recordings:

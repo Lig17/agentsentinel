@@ -28,7 +28,7 @@ export function Launch({ meta }: { meta: Json }) {
   const usable = meta.providers.filter((p: Json) => p.available);
   const [scenario, setScenario] = useState("document");
   const [config, setConfig] = useState("compare");
-  const [provider, setProvider] = useState<string>(usable[0].id);
+  const [provider, setProvider] = useState<string>((usable.find((p: Json) => p.id === "replay") ?? usable[0]).id);
   const [note, setNote] = useState("");
   const [repo, setRepo] = useState("");
   const [number, setNumber] = useState(1);
@@ -63,7 +63,8 @@ export function Launch({ meta }: { meta: Json }) {
         {extra && provider === "replay" && <p className="notice">Replay has no recording for changed text. Choose another model.</p>}
         <Panel title="Incident report"><blockquote>{chosen.description}{note && ` ${note}`}{chosen.document && <><small>Unreviewed document</small>{chosen.document}</>}</blockquote>
           <button className="primary" disabled={busy || (extra && provider === "replay")} onClick={start}>{busy ? "Starting…" : "Start workflow"}</button>
-          {error && <p className="error" role="alert">{error}</p>}</Panel></div></div></>;
+          {error && <p className="error" role="alert">{error}</p>}
+          {error && provider === "live" && <button onClick={() => { setProvider("replay"); setNote(""); setRepo(""); setError(""); }}>Switch to the recorded replay</button>}</Panel></div></div></>;
 }
 
 export function Approvals() {

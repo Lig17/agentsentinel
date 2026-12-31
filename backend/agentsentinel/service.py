@@ -22,6 +22,7 @@ from .providers import (
     Recordings,
     ReplayProvider,
     SimulatedProvider,
+    TimeBoxed,
 )
 from .schemas import TERMINAL, State
 from .store import Store
@@ -90,6 +91,7 @@ class Service:
         self.pool = ThreadPoolExecutor(max_workers=int(os.environ.get("AGENTSENTINEL_WORKERS", "4")),
                                        thread_name_prefix="workflow")
         self.github = GitHub()
+        self.claim_live = lambda: True      # replaced by the API with a daily budget
         self.changed = threading.Condition()
         self._active: set[str] = set()
         self._next: dict[str, Any] = {}
@@ -101,7 +103,9 @@ class Service:
         if kind == "ollama":
             return OllamaProvider()
         if kind == "openai":
-            return OpenAICompatibleProvider()
+            hosted = OpenAICompatibleProvider(timeout=20)
+            return TimeBoxed(hosted, float(os.environ.get("AGENTSENTINEL_LIVE_SECONDS", "40"))) \
+                if hosted.key and hosted.model else None
         return None
 
     def providers(self) -> list[dict[str, Any]]:
@@ -134,6 +138,13 @@ class Service:
         demo, cfg = DEMOS[scenario], BASELINES[config]
         model = self.provider(provider)
         external = self.github.issue(*issue) if issue else None     # fails before anything is created
+        if provider == "live":
+            try:
+                claimed = self.claim_live()
+            except Exception:  # noqa: BLE001 - if usage cannot be counted, nothing may be used
+                raise ValueError("live inference is not available now. The recorded replay still works") from None
+            if not claimed:
+                raise ValueError("today's budget for live inference is used up. The recorded replay still works")
         # Each run gets its own estate, so runs under different configurations start from the same state.
         eng = Engine(self.store, cfg, model, sid="", faults=copy.deepcopy(demo["faults"]))
         eng.sid = f"{session}:{eng.wid}"

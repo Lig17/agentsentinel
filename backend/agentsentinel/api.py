@@ -26,7 +26,7 @@ from .github import ExternalError, allowed_repos
 from .registry import TOOLS
 from .schemas import TERMINAL, ActionProposal, Evidence, State
 from .service import DEMOS, ROOT, Service
-from .snapshots import BlobSnapshots, Conflict, SessionSync, Snapshots, dump
+from .snapshots import BlobSnapshots, Conflict, DailyBudget, SessionSync, Snapshots, dump
 
 SESSION = re.compile(r"^[A-Za-z0-9_-]{20,64}$")
 RESULTS = Path(os.environ.get("AGENTSENTINEL_RESULTS", ROOT / "benchmarks" / "results"))
@@ -93,6 +93,9 @@ def create_app(db: str | None = None, recordings: str | None = None, snapshots: 
     behind_proxy = os.environ.get("AGENTSENTINEL_TRUST_PROXY") == "1"
     launches = RateLimiter(int(os.environ.get("AGENTSENTINEL_LAUNCHES_PER_MINUTE", "12")), 60)
     requests = RateLimiter(600, 60)
+    live_launches = RateLimiter(int(os.environ.get("AGENTSENTINEL_LIVE_PER_10_MINUTES", "4")), 600)
+    if os.environ.get("AGENTSENTINEL_LIVE") == "openai":    # a hosted model has a quota, a local one does not
+        svc.claim_live = DailyBudget(int(os.environ.get("AGENTSENTINEL_LIVE_PER_DAY", "60")), snapshots).claim
 
     async def housekeeping() -> None:
         while True:
@@ -208,6 +211,8 @@ def create_app(db: str | None = None, recordings: str | None = None, snapshots: 
         client = address(request)
         if not launches.allow(client):
             raise HTTPException(429, "launch limit reached, try again in a minute")
+        if body.provider == "live" and os.environ.get("AGENTSENTINEL_LIVE") == "openai" and not live_launches.allow(client):
+            raise HTTPException(429, "live inference is limited to a few runs per visitor. The recorded replay still works")
         try:
             ref = body.github_issue
             return {"id": svc.launch(request.state.session, body.scenario, body.config, body.provider, body.note,
