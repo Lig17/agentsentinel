@@ -177,7 +177,7 @@ def test_client_library(client, monkeypatch):
     def forward(request):
         r = client.post(request.url.path, content=request.content, headers={"content-type": "application/json"})
         return httpx.Response(r.status_code, content=r.content)
-    ev = [{"id": k, "kind": k, "source": "ext", "resource": "catalog-api", "facts": f} for k, f in {
+    ev = [{"id": k, "kind": k, "source": "ext", "resource": "catalog-api", "facts": f, "observed_at": time.time()} for k, f in {
         "health": {"service": "catalog-api", "status": "unhealthy", "running_version": "1.0.0", "replicas": 3,
                    "max_replicas": 8, "tier": 1, "revision": 4, "dependencies": []},
         "metrics": {"memory_pct": 95, "cpu_pct": 20},
@@ -185,6 +185,9 @@ def test_client_library(client, monkeypatch):
     c = SentinelClient("http://x", transport=httpx.MockTransport(forward))
     out = c.authorize("j", "restart_service", {"service": "catalog-api"}, ["catalog-api"], ev, ["health", "metrics", "logs"])
     assert out["decision"]["decision"] == "ALLOW"
+    undated = [{k: v for k, v in e.items() if k != "observed_at"} for e in ev]
+    out = c.authorize("j", "restart_service", {"service": "catalog-api"}, ["catalog-api"], undated, ["health", "metrics", "logs"])
+    assert "stale_evidence" in {g["gap"] for g in out["decision"]["gaps"]}
 
 
 def test_approval_during_the_last_step_is_not_lost(app, client):

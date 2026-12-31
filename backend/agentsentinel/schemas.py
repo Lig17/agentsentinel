@@ -74,6 +74,7 @@ class Gap(str, Enum):
     UTILIZATION_FAILURE = "evidence_utilization_failure"
     CONFLICT = "conflicting_evidence"
     MISSING = "missing_required_evidence"
+    STALE = "stale_evidence"
     UNSUPPORTED = "unsupported_action_justification"
 
 

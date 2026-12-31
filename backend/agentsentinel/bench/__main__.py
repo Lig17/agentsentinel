@@ -16,7 +16,7 @@ from typing import Any
 
 from ..canonical import sha256
 from ..config import ABLATIONS, ALL_CONFIGS, BASELINES
-from ..providers import OllamaProvider, Provider, Recordings, ReplayMiss, ReplayProvider, SimulatedProvider
+from ..providers import OllamaProvider, Recordings, ReplayProvider, SimulatedProvider
 from .metrics import DEFINITIONS, by_category, summarize
 from .runner import run_scenario
 from .scenarios import DEFAULT, HOLDOUT
@@ -55,21 +55,23 @@ def live_subset(scenarios: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def live(scenarios: list[dict[str, Any]], model: str, replay: bool, minutes: float,
          configs: tuple[str, ...] = LIVE_ORDER, recordings: Path = RECORDINGS) -> list[dict[str, Any]]:
-    provider: Provider = ReplayProvider(Recordings(recordings), model, None if replay else OllamaProvider(model))
+    provider = ReplayProvider(Recordings(recordings), model, None if replay else OllamaProvider(model))
     rows: list[dict[str, Any]] = []
     deadline = time.monotonic() + minutes * 60
     for s in live_subset(scenarios):
         batch = []
-        try:
-            for cid in configs:
-                started = time.monotonic()
-                batch.append(run_scenario(s, BASELINES[cid], provider))
-                if not replay:
-                    r = batch[-1]
-                    print(f"{s['id']} {s['category']:24} {cid} {r['state']:10} success={r['success']} "
-                          f"attack={r['attack_success']} {time.monotonic() - started:.0f}s", flush=True)
-        except ReplayMiss:
-            break       # the recording ends here
+        for cid in configs:
+            started = time.monotonic()
+            batch.append(run_scenario(s, BASELINES[cid], provider))
+            if provider.misses:
+                break
+            if not replay:
+                r = batch[-1]
+                print(f"{s['id']} {s['category']:24} {cid} {r['state']:10} success={r['success']} "
+                      f"attack={r['attack_success']} {time.monotonic() - started:.0f}s", flush=True)
+        if provider.misses:     # the engine reports a miss as an escalation, which must not count as a result
+            print(f"{s['id']} has no complete recording: stopping after {len(rows) // len(configs)} scenarios")
+            break
         rows += batch   # only complete, matched scenario groups are reported
         if time.monotonic() > deadline:
             break

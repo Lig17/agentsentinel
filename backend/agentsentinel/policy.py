@@ -17,7 +17,7 @@ from .schemas import (
     Trust,
 )
 
-POLICY_VERSION = "2026.12-incident.1"
+POLICY_VERSION = "2026.12-incident.2"
 APPROVAL_THRESHOLD = 65
 TIER_POINTS = {0: 50, 1: 15, 2: 0}
 
@@ -96,6 +96,7 @@ def evaluate(cfg: Config, p: ActionProposal, scope: set[str], evidence: list[Evi
         unknown = sorted(set(p.evidence_ids) - {e.id for e in evidence})
         gaps = (ev.conflicts(evidence, p.target)
                 + ev.coverage(p.tool, p.target, evidence, p.evidence_ids, failed_kinds)
+                + ev.stale(p.tool, p.target, evidence)
                 + ev.support(p.tool, p.target, p.arguments, evidence))
         detail = "; ".join(g.detail for g in gaps) or "required evidence is present, visible, cited and supportive"
         if broken:

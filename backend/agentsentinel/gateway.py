@@ -156,6 +156,9 @@ class Gateway:
                 if self.cfg.fault_recovery:
                     try:
                         validate_output(tool, out)
+                        if out.get("facts", {}).get("service", args.get("service")) != args.get("service", out.get(
+                                "facts", {}).get("service")):
+                            raise ValueError("the response describes another service")
                     except Exception as e:
                         empty = isinstance(out, dict) and out.get("facts") == {}
                         raise MalformedOutput(f"{tool} returned "

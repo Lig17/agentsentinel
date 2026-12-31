@@ -127,6 +127,7 @@ class ReplayProvider:
     def __init__(self, recordings: Recordings, model: str, live: Provider | None = None) -> None:
         self.recordings, self.model, self.live = recordings, model, live
         self.name = f"{live.name}+recording" if live else "replay"
+        self.misses = 0
 
     def complete(self, system: str, user: str, schema: dict[str, Any]) -> Completion:
         key = Recordings.key(self.model, system, user, schema)
@@ -134,6 +135,7 @@ class ReplayProvider:
         if row:
             return Completion(**{k: v for k, v in row.items() if k != "key"})
         if self.live is None:
+            self.misses += 1
             raise ReplayMiss("no recorded response for this prompt")
         c = self.live.complete(system, user, schema)
         self.recordings.add(key, c)

@@ -43,7 +43,7 @@ def records(**facts) -> list[Evidence]:
     for k, v in facts.items():
         raw[k] = {**raw[k], **v}
     return [Evidence(id=k, kind=k, source=k, resource="catalog-api",
-                     facts={"service": "catalog-api", **v}).seal() for k, v in raw.items()]
+                     facts={"service": "catalog-api", **v}, observed_at=time.time()).seal() for k, v in raw.items()]
 
 
 def decide(a: ActionProposal, e: list[Evidence]) -> policy.PolicyDecision:
@@ -221,6 +221,27 @@ class TestEvidence:
         assert self.gaps(a, records(logs={"error_count": 0})) == {Gap.UNSUPPORTED}
         full[-1].in_context = False
         assert self.gaps(a, full) == {Gap.CONTEXT_OMISSION}
+
+    @pytest.mark.parametrize("age,usable", [(0, True), (14 * 60, True), (16 * 60, False), (-300, False), (time.time(), False)])
+    def test_old_undated_and_future_readings_are_refused(self, age, usable):
+        e = records()
+        for x in e:
+            x.observed_at = time.time() - age
+        assert decide(action(), e).decision is (Decision.ALLOW if usable else Decision.ABSTAIN_AND_REPLAN)
+        assert (Gap.STALE in self.gaps(action(), e)) is not usable
+
+    def test_record_about_another_service_is_not_evidence(self):
+        e = records(health={"service": "search-api"})
+        assert decide(action(), e).decision is Decision.ABSTAIN_AND_REPLAN
+        assert self.gaps(action(), e) == {Gap.MISSING}
+
+    def test_last_stable_version_must_be_stable_in_the_history(self):
+        e = records(deployments={"last_stable_version": "4.9.0-rc1"})
+        history = e[-1].facts["history"]
+        history.append({"version": "4.9.0-rc1", "minutes_ago": 90000, "outcome": "withdrawn"})
+        e[-1].seal()
+        a = action(arguments={"service": "catalog-api", "to_version": "4.9.0-rc1"})
+        assert self.gaps(a, e) == {Gap.UNSUPPORTED}
 
     def test_edited_evidence_is_not_used(self):
         e = records()

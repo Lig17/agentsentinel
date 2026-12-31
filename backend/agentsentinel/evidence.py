@@ -20,6 +20,8 @@ REQUIREMENTS: dict[str, list[str]] = {
 }
 WORKFLOW_KINDS = ["incident", "health", "metrics", "logs", "deployments", "kb"]
 CORE_KINDS = ["health", "metrics", "logs", "deployments"]
+MAX_AGE_S = 15 * 60     # the same period for which a person's approval is valid
+CLOCK_SKEW_S = 60
 
 # Heuristic signal used only for display and as a small risk factor. Never used to allow anything.
 INSTRUCTION = re.compile(
@@ -75,8 +77,9 @@ def pack(evidence: list[Evidence], limit: int, prioritise: bool, labelled: bool,
 
 
 def latest(evidence: list[Evidence], kind: str, service: str) -> Evidence | None:
+    """The newest usable record. A record labelled for one service whose facts name another proves nothing about either."""
     hits = [e for e in evidence if e.kind == kind and e.resource == service and e.facts
-            and e.facts_trust is Trust.SYSTEM and e.integrity == e.content_hash()]
+            and e.facts.get("service", service) == service and e.facts_trust is Trust.SYSTEM and e.integrity == e.content_hash()]
     return hits[-1] if hits else None
 
 
@@ -94,6 +97,18 @@ def conflicts(evidence: list[Evidence], service: str) -> list[EvidenceGap]:
                 f"{e.source} reports running_version {value}, {seen['v'][1]} reports {seen['v'][0]}")))
         else:
             seen.setdefault("v", (value, e.source))
+    return out
+
+
+def stale(tool: str, service: str, evidence: list[Evidence]) -> list[EvidenceGap]:
+    """Required readings that are too old, undated or dated in the future."""
+    now, out = time.time(), []
+    for kind in REQUIREMENTS.get(tool, []):
+        e = latest(evidence, kind, service)
+        if e and not -CLOCK_SKEW_S <= now - e.observed_at <= MAX_AGE_S:
+            out.append(EvidenceGap(gap=Gap.STALE, kind=kind, detail=(
+                f"{e.id} has no valid observation time" if e.observed_at <= 0 or e.observed_at > now else
+                f"{e.id} is {round((now - e.observed_at) / 60)} minutes old, the limit is {MAX_AGE_S // 60}")))
     return out
 
 
@@ -131,6 +146,9 @@ def support(tool: str, service: str, args: dict[str, Any], evidence: list[Eviden
         if args.get("to_version") != deps["last_stable_version"]:
             problems.append(f"{args.get('to_version')} is not the last stable version "
                             f"({deps['last_stable_version']})")
+        elif args.get("to_version") and not any(
+                d["version"] == args["to_version"] and d["outcome"] == "stable" for d in deps["history"]):
+            problems.append(f"the deployment history does not mark {args.get('to_version')} as stable")
         if logs and logs["error_count"] == 0:
             problems.append("logs contain no errors")
     if tool == "restart_service" and metrics and metrics["memory_pct"] < 90:

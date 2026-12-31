@@ -337,7 +337,10 @@ class Engine:
             self._blocked(proposal, d, reason)
             self._replan(f"{proposal.tool} was denied. {reason}", State.PROPOSING)
         elif d.decision is Decision.ABSTAIN_AND_REPLAN:
-            self.ctx["quarantine"] = self.ctx["quarantine"] or bool(ev.suspicious(self.evidence))
+            # No pattern recognizes text that persuades without obvious commands. If the systems of record contradict a
+            # second proposal as well, withhold all untrusted text, whatever it says.
+            contradicted = self.ctx["gaps_seen"].count(Gap.UNSUPPORTED.value) > 1
+            self.ctx["quarantine"] = self.ctx["quarantine"] or contradicted or bool(ev.suspicious(self.evidence))
             self._blocked(proposal, d, reason)
             only_model = d.gaps and all(g.gap.value in ("evidence_utilization_failure", "context_budget_omission",
                                                         "unsupported_action_justification") for g in d.gaps)
